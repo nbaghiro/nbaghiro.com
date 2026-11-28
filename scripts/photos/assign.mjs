@@ -5,6 +5,7 @@
 // trunks for a piece about many attempts, flat calm water for one about arithmetic that has to
 // balance. Warm and saturated frames were left out, because the site's register is cool and grey.
 export const PICKS = {
+    "a-paper-plane-over-the-map": 12,
     "continuing-a-project-across-two-macs": 3,
     "planning-dailies-a-marketing-workflow": 96,
     "finding-a-rhythm-across-multiple-products": 27,

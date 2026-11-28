@@ -8,6 +8,7 @@
  * into the edge.
  */
 export const COVER_WORDS = {
+    "a-paper-plane-over-the-map": "a flight around the map",
     "continuing-a-project-across-two-macs": "the work comes with you",
     "planning-dailies-a-marketing-workflow": "from the product to the next brief",
     "finding-a-rhythm-across-multiple-products": "room for more than one idea",
