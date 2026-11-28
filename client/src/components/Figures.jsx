@@ -48,6 +48,7 @@ import { PLAN_FIGURES as WORKFLOW_PLAN_FIGURES } from "./figures/deciding-what-r
 import { CONNECT_FIGURES } from "./figures/running-clientbridge-on-stripe-connect";
 import { PARITY_FIGURES } from "./figures/what-a-backtest-predicts";
 import { NOTATION_FIGURES } from "./figures/measuring-a-notation-against-json";
+import { PLANE_FIGURES } from "./figures/a-paper-plane-over-the-map";
 
 /**
  * The diagrams for the written pieces, drawn in one language: a plate with registration
@@ -2621,6 +2622,7 @@ export const FIGURES = {
     ...CONNECT_FIGURES,
     ...SUBSCRIPTION_FIGURES,
     ...WORKFLOW_PLAN_FIGURES,
+    ...PLANE_FIGURES,
     "three-passes": ThreePasses,
     "three-formats": ThreeFormats,
     "command-list": CommandList,
