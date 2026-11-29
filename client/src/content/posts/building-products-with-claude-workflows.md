@@ -21,7 +21,7 @@ Our scripts make the separation quite concrete. They contain calls to `agent`, g
 
 In Parley, a milestone has backend and frontend builders, a checker, several reviewers and a fixer. Dailies uses a sequence of migration steps with a check after each one. Blackwick starts by collecting test cases for each surface, writes a test plan, runs the cases and triages failures.
 
-I find this useful because I can inspect the control flow independently of the wording of an individual task. If the checker fails, where does that result go? If one reviewer returns nothing, can the script still finish? If a task needs a simulator, what prevents another worker from taking it over? These questions have answers in the script and the instructions it supplies.
+I find this useful because I can inspect the control flow separately from each task’s instructions. The script shows how a failed check is handled, whether a missing review prevents completion and how workers coordinate access to the simulator.
 
 ## Shaping the problem before execution
 
@@ -39,7 +39,7 @@ For a useful milestone, I want the plan to answer several related questions:
 - Which checks demonstrate the behaviour, and which parts still require a person or a real provider?
 - What should happen when the work cannot proceed with the available environment?
 
-Consider a document review screen. “Build review” leaves a great deal open. A more executable description names how a document arrives, how a review starts, what happens during processing, how a finding points back to its source, how a person accepts a change and what survives a reload. Each transition creates a testable obligation.
+For a document review screen, the plan describes how a document arrives, how a review starts, what happens during processing, how a finding points back to its source, how a person accepts a change and what survives a reload. Each transition creates a testable obligation.
 
 The plan can change as we learn. When it does, the relevant journeys and checks need to change with it. Otherwise the worker and the checker can be working towards different versions of the product.
 
@@ -86,13 +86,13 @@ Parley’s builders return fields for completed work, unfinished work, checks an
 
 Those fields let the script branch without trying to interpret a long conversational response. They also make the final report easier to inspect. A list of remaining work has a defined place to go.
 
-A correctly shaped result can still be wrong. A boolean named `green` is a worker’s report about a check. It becomes useful evidence when the report identifies the command, the outcome and the artifacts that support it. The checker should run the commands against the integrated checkout and read their results.
+A boolean named `green` records the worker’s assessment of a check. To verify that assessment, the report needs the command, its outcome and the supporting artifacts. The checker should run the commands against the integrated checkout and read their results.
 
 For longer runs, I also want evidence associated with the version of the files that was tested. A passing test report from before a repair cannot establish that the repair is correct. A commit identifier helps for committed states; a working-tree diff or other recorded identity is needed when the relevant changes remain uncommitted.
 
-Blackwick’s audit schema goes further in distinguishing outcomes. A case can be `pass`, `fail`, `blocked` or `not-run`, with evidence such as an assertion, flow, screenshot or HTTP result. An unavailable simulator is therefore visible as an environment limitation. It does not silently disappear into a smaller passing suite.
+Blackwick’s audit schema goes further in distinguishing outcomes. A case can be `pass`, `fail`, `blocked` or `not-run`, with evidence such as an assertion, flow, screenshot or HTTP result. If the simulator is unavailable, the affected cases remain in the report with an explanation of what prevented them from running.
 
-## The orchestration needs review too
+## Reviewing the completion conditions
 
 Reading our scripts for this article surfaced a detail worth keeping visible. Parts of the Parley workflow use `filter(Boolean)` to discard missing review responses, and one coverage result falls back to an empty findings array. That is convenient for collecting results, but a missing review and a completed review with no findings mean different things.
 
@@ -119,11 +119,11 @@ const ready =
 
 The code relies on short-circuit evaluation so an incomplete review set cannot reach the final length check. The surrounding workflow should return a blocked or incomplete result explaining what is missing. It should also retain minor findings for the final report.
 
-This is one reason I prefer an orchestration script I can read. The completion rule deserves the same attention as the feature code.
+Having the orchestration in a readable script lets me check these completion conditions alongside the implementation.
 
 ## Defining end-to-end coverage across the product
 
-We make a full end-to-end suite across the product surface part of the workflow’s scope. To make that meaningful, we need an inventory of the surface and the journeys expected within it. A growing count of test files does not tell us which parts are still uncovered.
+We make a full end-to-end suite across the product surface part of the workflow’s scope. To make that meaningful, we need an inventory of the surface and the journeys expected within it. That inventory lets us compare the implemented tests with the journeys we intended to cover.
 
 Cellwise has a dedicated surface inventory. Each surface has an identifier, a milestone, a design reference and numbered journeys describing actions and expected outcomes. Its test configuration separates the marketing site, web application, API, cross-application journeys, visual checks and built-output checks.
 
@@ -131,7 +131,7 @@ The distinctions are useful. Some behaviours need a browser. Others need API-lev
 
 ![A coverage record connects each product journey to its expected result, executable check, evidence and outcome. Blocked and untested work remain visible.](figure:cwf-coverage)
 
-For a save action, I want more than a success toast. The journey should exercise the form, submit through the application, verify the expected result and establish that the data survives the appropriate subsequent read. Where isolation matters, a second account should be unable to access the first account’s data.
+For a save action, the journey should exercise the form, submit through the application, verify the expected result and establish that the data survives the appropriate subsequent read. Where isolation matters, a second account should be unable to access the first account’s data.
 
 We include the less visible branches in that inventory: empty lists, failed requests, validation errors, expired sessions, denied permissions, interrupted operations and retry behaviour. Keyboard interaction and narrow layouts also need explicit coverage where they are part of the product experience.
 
@@ -153,7 +153,7 @@ Test independence matters here as well. Playwright recommends testing visible be
 
 ## Scheduling shared resources
 
-Parallel agents share more than source files. They may also share ports, database fixtures, browser profiles, output directories and a simulator. Separate prompts do not isolate those resources.
+Parallel agents may share source files, ports, database fixtures, browser profiles, output directories and a simulator. The workflow needs to assign ownership or provide isolation for each shared resource.
 
 Blackwick’s audit reserves the simulator for a sequential lane. The API and marketing-site checks can run alongside it with separate accounts and artifact directories. Before execution, the workflow checks that the required services and simulator are ready. If they are not ready, it reports the affected work as blocked.
 
@@ -171,7 +171,7 @@ File ownership needs similar care. Parley’s script divides a shared checkout b
 
 Claude Code’s documented resume mechanism replays the orchestration and reuses completed agent results in start order until a changed prompt or failure causes subsequent work to run again. Resumption belongs to the same session; a stopped run needs to be relaunched there. A worker restart can leave filesystem changes in place while losing its partial conversation. These details make recovery a combination of saved results and inspection of the current repository. [The workflow documentation](https://code.claude.com/docs/en/workflows) covers the runtime behaviour.
 
-For our work, a long duration is useful only while the run keeps producing inspectable progress. The plan, test inventory, files, reports and known failures give the next task enough context to continue. Anthropic’s work on long-running agent harnesses likewise describes using initialization, incremental work and persistent artifacts to carry progress between sessions. [Their engineering article](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) discusses why context management alone is insufficient.
+For runs that continue over hours or days, we keep progress recorded in the repository. The plan, test inventory, files, reports and known failures give the next task enough context to continue. Anthropic’s work on long-running agent harnesses likewise describes using initialization, incremental work and persistent artifacts to carry progress between sessions. [Their engineering article](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) discusses why context management alone is insufficient.
 
 Filesystem effects need particular care during a retry. A worker may have created a migration, started a process or written part of a test before it stopped. Running the same instruction again should begin by checking that state. The worker should not assume the previous attempt did nothing.
 
@@ -185,13 +185,13 @@ The last stage should examine the version of the product that actually exists af
 
 Parley includes a final whole-product coverage audit after its milestone loop. That asks whether the journeys, controls and states are represented in the suite, then feeds identified gaps back into work and checking. Blackwick produces a report across the audited surfaces, including confirmed bugs, evidence and manual limitations.
 
-For me, a useful final handoff contains the implemented scope, commands run, test outcomes, artifact locations, outstanding findings and manual checks. It should distinguish a successful command from a test that was skipped and show failures that passed only after a retry. Repeatedly running a flaky test until it passes hides information I need when deciding whether to trust the result.
+For me, a useful final handoff contains the implemented scope, commands run, test outcomes, artifact locations, outstanding findings and manual checks. It should distinguish a successful command from a test that was skipped and show failures that passed only after a retry. Keeping the failed attempts visible helps me assess the reliability of a test that eventually passes.
 
 Visual review remains part of that handoff. A browser test can confirm that a control exists and responds while its layout is awkward or a paragraph is clipped. Screenshots at the intended sizes, compared with the approved design, help expose those differences. They complement behavioural checks.
 
 ## What this has changed for us
 
-The useful change has been how early we have to explain the product. Writing the workflow forces us to turn an idea into journeys, dependencies, ownership and acceptance criteria. That work helps me see questions I have not answered yet.
+The useful change has been how early we have to explain the product. Writing the workflow helps us describe an idea through journeys, dependencies, ownership and acceptance criteria. That work helps me see questions I have not answered yet.
 
 Once those decisions are written down, the agents can spend sustained time implementing, exercising and reviewing the result. They can return to a failed journey with a trace or a reproducible case, repair it and check the integrated product again. That is where much of the improvement I see comes from.
 
