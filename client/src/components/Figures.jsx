@@ -1,3 +1,4 @@
+import { SEARCH_FIGURES } from "./figures/reading-a-site-the-way-a-crawler-does";
 import { CLAUDE_WORKFLOW_FIGURES } from "./figures/claude-workflows";
 import { PLANE_FIGURES } from "./figures/a-paper-plane-over-the-map";
 import { TWO_MACS_FIGURES } from "./figures/two-macs";
@@ -2589,6 +2590,7 @@ export const FIGURES = {
     ...TWO_MACS_FIGURES,
     ...PLANE_FIGURES,
     ...CLAUDE_WORKFLOW_FIGURES,
+    ...SEARCH_FIGURES,
     ...PARITY_FIGURES,
     ...NOTATION_FIGURES,
     ...SSE_RESUME_FIGURES,
