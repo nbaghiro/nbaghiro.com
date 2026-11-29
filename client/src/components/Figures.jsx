@@ -1,3 +1,4 @@
+import { CLAUDE_WORKFLOW_FIGURES } from "./figures/claude-workflows";
 import { PLANE_FIGURES } from "./figures/a-paper-plane-over-the-map";
 import { TWO_MACS_FIGURES } from "./figures/two-macs";
 import { DAILIES_FIGURES } from "./figures/dailies-plan";
@@ -2587,6 +2588,7 @@ export function OutboxWeek() {
 export const FIGURES = {
     ...TWO_MACS_FIGURES,
     ...PLANE_FIGURES,
+    ...CLAUDE_WORKFLOW_FIGURES,
     ...PARITY_FIGURES,
     ...NOTATION_FIGURES,
     ...SSE_RESUME_FIGURES,
