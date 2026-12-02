@@ -5,6 +5,7 @@
 // trunks for a piece about many attempts, flat calm water for one about arithmetic that has to
 // balance. Warm and saturated frames were left out, because the site's register is cool and grey.
 export const PICKS = {
+    "how-flowmaestro-runs-durable-workflows": 57,
     "the-different-customers-for-legal-ai": 0,
     "reading-a-site-the-way-a-crawler-does": 42,
     "building-products-with-claude-workflows": 8,

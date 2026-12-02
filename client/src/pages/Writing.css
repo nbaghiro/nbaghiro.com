@@ -216,6 +216,9 @@
     padding: 1px 5px;
     border-radius: 3px;
 }
+.prose :not(pre) > code {
+    overflow-wrap: anywhere;
+}
 .prose pre {
     background: var(--pine);
     color: #d7e1de;

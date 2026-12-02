@@ -1,3 +1,4 @@
+import { TEMPORAL_FIGURES } from "./figures/temporal-execution";
 import { LEGAL_AI_FIGURES } from "./figures/legal-ai";
 import { SEARCH_FIGURES } from "./figures/reading-a-site-the-way-a-crawler-does";
 import { CLAUDE_WORKFLOW_FIGURES } from "./figures/claude-workflows";
@@ -2588,6 +2589,7 @@ export function OutboxWeek() {
 }
 
 export const FIGURES = {
+    ...TEMPORAL_FIGURES,
     ...LEGAL_AI_FIGURES,
     ...TWO_MACS_FIGURES,
     ...PLANE_FIGURES,

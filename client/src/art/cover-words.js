@@ -8,6 +8,7 @@
  * into the edge.
  */
 export const COVER_WORDS = {
+    "how-flowmaestro-runs-durable-workflows": "following the work through recovery",
     "the-different-customers-for-legal-ai": "understanding the work inside a firm",
     "reading-a-site-the-way-a-crawler-does": "a closer look at the first response",
     "building-products-with-claude-workflows": "from a plan to a tested product",
