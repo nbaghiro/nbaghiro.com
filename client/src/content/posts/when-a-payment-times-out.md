@@ -2,7 +2,7 @@ title: When a payment times out
 date: 2026-05-07
 updated: 2026-11-03
 about: Payments
-category: Industry & practice
+category: Engineering
 cover: /img/posts/when-a-payment-times-out-wide.webp
 card: /img/posts/when-a-payment-times-out-card.webp
 summary: A lost confirmation leaves a payment in an uncertain state. Reliable recovery connects retries, payment records and the message shown to the customer.

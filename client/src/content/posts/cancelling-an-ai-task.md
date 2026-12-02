@@ -1,6 +1,7 @@
 title: What happens when an AI task is cancelled
 date: 2026-11-10
 about: FlowMaestro
+category: Engineering
 cover: /img/posts/cancelling-an-ai-task-wide.webp
 card: /img/posts/cancelling-an-ai-task-card.webp
 summary: Following a cancellation request through the interface, worker, external tools and usage records, with a proposed state model for work that may already have happened.

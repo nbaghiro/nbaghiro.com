@@ -2,7 +2,7 @@ title: Checking what a learner remembers later
 date: 2025-12-11
 updated: 2026-11-03
 about: Learning
-category: Industry & practice
+category: Product & design
 cover: /img/posts/remembering-after-practice-wide.webp
 card: /img/posts/remembering-after-practice-card.webp
 summary: An immediate correct answer and recall a week later describe different outcomes. Practice design needs room to observe both.

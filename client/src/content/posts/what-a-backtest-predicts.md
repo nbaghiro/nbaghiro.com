@@ -1,6 +1,7 @@
 title: What a backtest predicts about a live run
 date: 2026-11-18
 about: LlamaTrade
+category: Engineering
 cover: /img/posts/what-a-backtest-predicts-wide.webp
 card: /img/posts/what-a-backtest-predicts-card.webp
 summary: LlamaTrade shares strategy evaluation and order sizing between backtests and live sessions. Data delivery, bar resolution and execution still affect the decisions and results. This article explains the shared code and the remaining differences.

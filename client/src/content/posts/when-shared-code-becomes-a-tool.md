@@ -1,6 +1,7 @@
 title: When shared code should become a separate tool
 date: 2026-11-05
 about: Engineering
+category: Engineering
 cover: /img/posts/when-shared-code-becomes-a-tool-wide.webp
 card: /img/posts/when-shared-code-becomes-a-tool-card.webp
 summary: Deciding what to extract from repeated product code, with a proposed plan-and-apply tool boundary, explicit product policy, compatibility tests and a maintenance plan.

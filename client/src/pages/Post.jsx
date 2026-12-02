@@ -52,7 +52,12 @@ function Post() {
                 <header className="page-head">
                     <h1>{post.title}</h1>
                     <p className="post-meta">
-                        {post.about} · {readableDate(post.date)}
+                        {[
+                            ...new Set(
+                                [post.category, post.about].filter(Boolean)
+                            ),
+                        ].join(" · ")}{" "}
+                        · {readableDate(post.date)}
                         {post.updated && post.updated !== post.date && (
                             <> · Updated {readableDate(post.updated)}</>
                         )}

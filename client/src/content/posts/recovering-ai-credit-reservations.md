@@ -1,6 +1,7 @@
 title: Recovering AI credit reservations after a crash
 date: 2026-10-04
 about: Engineering
+category: Engineering
 cover: /img/posts/recovering-ai-credit-reservations-wide.webp
 card: /img/posts/recovering-ai-credit-reservations-card.webp
 summary: How Galleo reserves credits before AI work, checkpoints measured usage, and closes abandoned operations, including the uncertainty that remains after a process stops reporting.

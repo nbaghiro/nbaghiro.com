@@ -2,6 +2,7 @@ title: Running Clientbridge as a Stripe Connect platform
 date: 2026-10-08
 updated: 2026-11-03
 about: Clientbridge
+category: Engineering
 cover: /img/posts/running-clientbridge-on-stripe-connect-wide.webp
 card: /img/posts/running-clientbridge-on-stripe-connect-card.webp
 summary: How Clientbridge uses Stripe Connect: an Accounts v2 account per business, direct charges with an application fee, Stripe holding verification and losses, and the event and ledger work that stays with the platform.

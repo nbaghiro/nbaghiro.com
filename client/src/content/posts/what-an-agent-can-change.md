@@ -2,7 +2,7 @@ title: What an agent is allowed to change
 date: 2026-03-19
 updated: 2026-11-03
 about: AI systems
-category: Industry & practice
+category: Engineering
 cover: /img/posts/what-an-agent-can-change-wide.webp
 card: /img/posts/what-an-agent-can-change-card.webp
 summary: An agent’s permissions determine the consequences of its actions. Reading, drafting and sending deserve distinct boundaries.

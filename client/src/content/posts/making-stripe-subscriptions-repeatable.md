@@ -1,6 +1,7 @@
 title: Making Stripe subscriptions repeatable
 date: 2026-10-06
 about: Engineering
+category: Engineering
 cover: /img/posts/making-stripe-subscriptions-repeatable-wide.webp
 card: /img/posts/making-stripe-subscriptions-repeatable-card.webp
 summary: How I automate Stripe catalog setup and reuse subscription patterns, with examples of price changes, checkout retries, webhook transactions, and product access rules.

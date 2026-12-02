@@ -1,6 +1,7 @@
 title: Mux, Video.js, and the cost of video
 date: 2026-11-08
 about: Engineering
+category: Engineering
 cover: /img/posts/mux-videojs-and-the-cost-of-video-wide.webp
 card: /img/posts/mux-videojs-and-the-cost-of-video-card.webp
 summary: Direct uploads, asynchronous processing, signed playback, and Video.js, with a concrete cost model for storage, delivery, and the player choices that affect both.

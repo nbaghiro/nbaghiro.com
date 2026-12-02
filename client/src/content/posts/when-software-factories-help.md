@@ -1,7 +1,7 @@
 title: Where software factories are useful
 date: 2026-11-01
 about: Engineering
-category: Industry & practice
+category: Building with AI
 cover: /img/posts/when-software-factories-help-wide.webp
 card: /img/posts/when-software-factories-help-card.webp
 summary: Software factories become more useful when repeated operational work grows with product usage. Incident triage shows what to automate, what to keep under review, and how to tell whether the extra machinery is helping.

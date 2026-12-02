@@ -2,6 +2,7 @@ title: Terraform and Pulumi across three projects
 date: 2026-10-28
 updated: 2026-11-06
 about: Infrastructure
+category: Engineering
 cover: /img/posts/terraform-and-pulumi-wide.webp
 card: /img/posts/terraform-and-pulumi-card.webp
 summary: A technical comparison of Terraform and Pulumi in three projects: database connection calculations, tests across configuration layers, preview limitations, secrets in state, and resource changes.

@@ -1,6 +1,7 @@
 title: Continuing a project across two Macs
 date: 2026-11-27
 about: Engineering
+category: Building with AI
 cover: /img/posts/continuing-a-project-across-two-macs-wide.webp
 card: /img/posts/continuing-a-project-across-two-macs-card.webp
 summary: How an SSH-based workflow lets me continue unfinished work on another Mac and send background tasks to a second machine, with a closer look at workspace handoffs, agent context, and result verification.

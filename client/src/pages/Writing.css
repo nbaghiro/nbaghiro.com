@@ -287,7 +287,7 @@
     }
 }
 
-/* The two collections share the same editorial layout. */
+/* Topic filters share the same editorial layout. */
 .writing-filters {
     display: flex;
     flex-wrap: wrap;

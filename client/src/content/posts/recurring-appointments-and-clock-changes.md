@@ -2,7 +2,7 @@ title: A weekly appointment across a clock change
 date: 2026-10-26
 updated: 2026-11-03
 about: Scheduling
-category: Industry & practice
+category: Engineering
 cover: /img/posts/recurring-appointments-and-clock-changes-wide.webp
 card: /img/posts/recurring-appointments-and-clock-changes-card.webp
 summary: A recurring appointment carries a local-time intention. Keeping that intention requires more than repeating the first timestamp.

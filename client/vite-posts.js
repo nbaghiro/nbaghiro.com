@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { WRITING_CATEGORIES } from "./src/data/writing-categories.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -36,6 +37,9 @@ function metaOf(file) {
                 return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
             })
     );
+    if (!WRITING_CATEGORIES.includes(fields.category)) {
+        throw new Error(`${file}: assign one of the supported writing categories`);
+    }
     return { ...fields, slug: file.replace(/\.md$/, "") };
 }
 

@@ -2,6 +2,7 @@ title: Deciding what runs next in a workflow
 date: 2026-06-11
 updated: 2026-11-03
 about: FlowMaestro
+category: Engineering
 cover: /img/posts/deciding-what-runs-next-wide.webp
 card: /img/posts/deciding-what-runs-next-card.webp
 summary: FlowMaestro builds an execution plan in four passes, then tracks which nodes are ready to run. The dependency rules determine what starts next, which branches are skipped, and how failures affect the rest of the run.

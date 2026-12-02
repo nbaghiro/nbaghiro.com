@@ -2,6 +2,7 @@ title: Deciding whether a booking slot is free
 date: 2026-08-06
 updated: 2026-11-03
 about: Clientbridge
+category: Engineering
 cover: /img/posts/when-a-slot-is-free-wide.webp
 card: /img/posts/when-a-slot-is-free-card.webp
 summary: Clientbridge checks working hours, time off, buffers, capacity and resources before accepting a booking. Locks and database constraints protect against conflicting writes.

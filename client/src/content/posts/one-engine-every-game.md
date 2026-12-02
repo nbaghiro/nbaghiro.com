@@ -2,6 +2,7 @@ title: Rendering and testing Lumischool’s games
 date: 2026-10-21
 updated: 2026-11-03
 about: Lumischool
+category: Engineering
 cover: /img/posts/one-engine-every-game-wide.webp
 card: /img/posts/one-engine-every-game-card.webp
 summary: Lumischool separates game logic from rendering. A shared WebGL2 view draws the games, while tests check turn-based levels through graph searches and lesson rounds through scripted play.

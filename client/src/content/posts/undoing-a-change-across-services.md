@@ -1,6 +1,7 @@
 title: Undoing a change across services
 date: 2026-11-12
 about: Clientbridge
+category: Engineering
 cover: /img/posts/undoing-a-change-across-services-wide.webp
 card: /img/posts/undoing-a-change-across-services-card.webp
 summary: A proposed booking-change workflow that distinguishes database rollback from corrective actions in calendars, reminders and payments, including retries and concurrent edits.

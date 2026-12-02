@@ -1,6 +1,7 @@
 title: Keeping stock correct when events repeat
 date: 2026-08-27
 about: Engineering
+category: Engineering
 cover: /img/posts/stock-movements-and-repeated-events-wide.webp
 card: /img/posts/stock-movements-and-repeated-events-card.webp
 summary: How Clientbridge combines a unique movement key, row locks, and transaction boundaries to handle repeated settlements, concurrent sales, and refunds, with the limits of each mechanism.

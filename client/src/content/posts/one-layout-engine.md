@@ -2,6 +2,7 @@ title: One layout engine for decks, documents and websites
 date: 2026-07-02
 updated: 2026-11-03
 about: Galleo
+category: Engineering
 cover: /img/posts/one-layout-engine-wide.webp
 card: /img/posts/one-layout-engine-card.webp
 summary: Galleo shares layout geometry between its editor and exports. How the solver works, why text measurement matters, and where the output formats still differ.

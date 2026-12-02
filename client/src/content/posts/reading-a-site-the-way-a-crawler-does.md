@@ -1,7 +1,7 @@
 title: Reading a site the way a crawler does
 date: 2026-11-29
 about: Building products
-category: Industry & practice
+category: Engineering
 cover: /img/posts/reading-a-site-the-way-a-crawler-does-wide.webp
 card: /img/posts/reading-a-site-the-way-a-crawler-does-card.webp
 summary: A comparison of the initial HTML, sitemaps, structured data and crawler rules on ten product sites, with observations about their implementation and the limits of a small sample.

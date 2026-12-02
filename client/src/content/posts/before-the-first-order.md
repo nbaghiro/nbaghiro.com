@@ -2,6 +2,7 @@ title: How much history a strategy needs
 date: 2026-09-03
 updated: 2026-11-03
 about: LlamaTrade
+category: Engineering
 cover: /img/posts/before-the-first-order-wide.webp
 card: /img/posts/before-the-first-order-card.webp
 summary: LlamaTrade calculates a strategy's warm-up and retained history from its indicators and lookbacks. The calculation affects when evaluation can begin and how much work each step requires.

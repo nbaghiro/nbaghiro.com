@@ -1,6 +1,7 @@
 title: Measuring a notation against JSON
 date: 2026-10-23
 about: Lumischool
+category: Engineering
 cover: /img/posts/measuring-a-notation-against-json-wide.webp
 card: /img/posts/measuring-a-notation-against-json-card.webp
 summary: Lumischool writes its lessons in a small notation rather than JSON. This separates the syntax from the vocabulary, measures what a swap to JSON would actually replace, counts what the content files would lose, and says what would change the decision.

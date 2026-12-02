@@ -1,6 +1,7 @@
 title: Keeping invoice arithmetic consistent down to the cent
 date: 2026-08-20
 about: Engineering
+category: Engineering
 cover: /img/posts/invoice-arithmetic-down-to-the-cent-wide.webp
 card: /img/posts/invoice-arithmetic-down-to-the-cent-card.webp
 summary: Exact rates, per-line rounding, discount allocation, and the point when an invoice's numbers become fixed, with examples from Clientbridge's backend.

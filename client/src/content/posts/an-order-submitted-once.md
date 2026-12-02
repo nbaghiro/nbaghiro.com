@@ -2,6 +2,7 @@ title: Recovering an order after a restart
 date: 2026-09-17
 updated: 2026-11-03
 about: LlamaTrade
+category: Engineering
 cover: /img/posts/an-order-submitted-once-wide.webp
 card: /img/posts/an-order-submitted-once-card.webp
 summary: LlamaTrade uses a stable id to match a strategy signal to a broker order after a restart. Recovery checks the broker, while the ledger handles repeated fill records separately.

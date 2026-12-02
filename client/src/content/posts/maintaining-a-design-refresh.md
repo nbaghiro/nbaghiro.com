@@ -1,6 +1,7 @@
 title: Making a design refresh easier to maintain
 date: 2026-11-21
 about: LlamaTrade
+category: Product & design
 cover: /img/posts/maintaining-a-design-refresh-wide.webp
 card: /img/posts/maintaining-a-design-refresh-card.webp
 summary: The implementation choices behind LlamaTrade’s appearance cleanup, from semantic colors and first-paint preferences to cross-platform checks and realistic screen states.

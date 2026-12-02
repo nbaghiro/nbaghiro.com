@@ -2,7 +2,7 @@ title: Checking how a PDF is read
 date: 2026-03-05
 updated: 2026-11-03
 about: Documents
-category: Industry & practice
+category: Product & design
 cover: /img/posts/checking-pdf-reading-order-wide.webp
 card: /img/posts/checking-pdf-reading-order-card.webp
 summary: A PDF’s visual layout and reading order can differ. Checking both helps make exported documents usable beyond the screen they were designed on.

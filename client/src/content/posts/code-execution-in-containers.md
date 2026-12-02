@@ -2,6 +2,7 @@ title: Code execution in containers
 date: 2026-06-18
 updated: 2026-11-03
 about: FlowMaestro
+category: Engineering
 cover: /img/posts/code-execution-in-containers-wide.webp
 card: /img/posts/code-execution-in-containers-card.webp
 summary: How FlowMaestro runs workflow and agent code through shared Docker primitives, including input wrappers, result parsing, resource limits, session reuse and the cleanup behavior that still needs closer testing.

@@ -1,6 +1,7 @@
 title: Resuming an AI response after a disconnect
 date: 2026-06-25
 about: Engineering
+category: Engineering
 cover: /img/posts/resuming-an-ai-response-wide.webp
 card: /img/posts/resuming-an-ai-response-card.webp
 summary: Redis Streams, SSE event IDs, turn boundaries, and terminal-state recovery in FlowMaestro, including the limits of retention, failed appends, and browser acknowledgements.

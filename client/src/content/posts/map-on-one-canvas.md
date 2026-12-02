@@ -2,6 +2,7 @@ title: Moving Lumischool's map to WebGL
 date: 2026-10-16
 updated: 2026-11-03
 about: Lumischool
+category: Engineering
 cover: /img/posts/map-on-one-canvas-wide.webp
 card: /img/posts/map-on-one-canvas-card.webp
 summary: The map's earlier SVG and DOM renderer ran into memory limits on an iPhone. The current renderer uses tiles, cached artwork and WebGL, while keeping text and controls in the DOM.

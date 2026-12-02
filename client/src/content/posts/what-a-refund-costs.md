@@ -2,7 +2,7 @@ title: What a refund costs the business
 date: 2026-05-21
 updated: 2026-11-03
 about: Payments
-category: Industry & practice
+category: Industry & business
 cover: /img/posts/what-a-refund-costs-wide.webp
 card: /img/posts/what-a-refund-costs-card.webp
 summary: The cost of a refund includes what happens to the original processing fee. A practical way to compare providers using completed sales and cancellations.

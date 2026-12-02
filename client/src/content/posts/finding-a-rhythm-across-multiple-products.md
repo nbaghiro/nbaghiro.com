@@ -1,6 +1,7 @@
 title: Finding a rhythm across multiple products
 date: 2026-11-25
 about: Building products
+category: Product & design
 cover: /img/posts/finding-a-rhythm-across-multiple-products-wide.webp
 card: /img/posts/finding-a-rhythm-across-multiple-products-card.webp
 summary: Why I enjoy building several products, what a small mobile app studio could look like, and how I want to balance curiosity with the work each app needs.

@@ -1,6 +1,7 @@
 title: Business verification in Clientbridge
 date: 2026-11-20
 about: Clientbridge
+category: Engineering
 cover: /img/posts/business-verification-in-clientbridge-wide.webp
 card: /img/posts/business-verification-in-clientbridge-card.webp
 summary: How Clientbridge uses Stripe Connect to collect business verification details, distinguish owner actions from Stripe review, and keep payment and payout status up to date.

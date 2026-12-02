@@ -2,6 +2,7 @@ title: Checking ledger balances after a fill
 date: 2026-09-15
 updated: 2026-11-03
 about: LlamaTrade
+category: Engineering
 cover: /img/posts/checking-ledger-balances-after-a-fill-wide.webp
 card: /img/posts/checking-ledger-balances-after-a-fill-card.webp
 summary: How LlamaTrade checks both an event's postings and the balances derived from it, with separate handling for rejected requests, recorded fills and fills that need quarantine.

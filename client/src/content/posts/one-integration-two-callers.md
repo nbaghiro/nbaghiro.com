@@ -2,6 +2,7 @@ title: Sharing integrations between workflows and agents
 date: 2026-06-04
 updated: 2026-11-03
 about: FlowMaestro
+category: Engineering
 cover: /img/posts/one-integration-two-callers-wide.webp
 card: /img/posts/one-integration-two-callers-card.webp
 summary: FlowMaestro lets workflow steps and agent tools share provider operations. The shared schemas reduce duplication, but validation, routing and descriptions still need attention in both paths.

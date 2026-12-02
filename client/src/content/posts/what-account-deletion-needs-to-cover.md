@@ -1,6 +1,7 @@
 title: What account deletion needs to cover
 date: 2026-11-15
 about: Galleo
+category: Engineering
 cover: /img/posts/what-account-deletion-needs-to-cover-wide.webp
 card: /img/posts/what-account-deletion-needs-to-cover-card.webp
 summary: Following account deletion through ownership, active jobs, shared work, derived copies and recovery, using Galleo’s operator tooling as a starting point and distinguishing completed work from proposed safeguards.

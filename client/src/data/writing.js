@@ -13,7 +13,7 @@ export const POSTS = META.map((meta) => ({
     updated: meta.updated ?? "",
     summary: meta.summary ?? "",
     about: meta.about ?? "",
-    category: meta.category ?? "Product notes",
+    category: meta.category,
     cover: meta.cover ?? "",
     card: meta.card ?? "",
 })).sort((a, b) => (a.date < b.date ? 1 : -1));

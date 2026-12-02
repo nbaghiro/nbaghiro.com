@@ -1,6 +1,7 @@
 title: What we check before changing an AI model
 date: 2026-10-11
 about: Galleo
+category: Engineering
 cover: /img/posts/checking-a-model-change-wide.webp
 card: /img/posts/checking-a-model-change-card.webp
 summary: Building a product-specific model comparison from fixed tasks, deterministic checks, repeated runs and visual review, with a proposed rollout policy rather than an invented benchmark result.

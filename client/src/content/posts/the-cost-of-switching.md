@@ -2,7 +2,7 @@ title: The cost of switching the software a business runs on
 date: 2026-11-03
 updated: 2026-11-05
 about: Building Clientbridge
-category: Industry & practice
+category: Industry & business
 cover: /img/posts/the-cost-of-switching-wide.webp
 card: /img/posts/the-cost-of-switching-card.webp
 summary: How switching costs change customer acquisition: choosing a market, connecting marketing to sales, proving a migration can work, and measuring adoption beyond the first payment.

@@ -1,6 +1,7 @@
 title: Flying a paper plane over Lumischool's map
 date: 2026-11-28
 about: Lumischool
+category: Engineering
 cover: /img/posts/a-paper-plane-over-the-map-wide.webp
 card: /img/posts/a-paper-plane-over-the-map-card.webp
 summary: How Lumischool's paper plane combines simple controls, spring-based motion, local wind and a camera that looks ahead, with a closer look at the model and rendering code.

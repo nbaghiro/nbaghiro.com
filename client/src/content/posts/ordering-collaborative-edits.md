@@ -1,6 +1,7 @@
 title: Keeping collaborative edits in order
 date: 2026-07-16
 about: Engineering
+category: Engineering
 cover: /img/posts/ordering-collaborative-edits-wide.webp
 card: /img/posts/ordering-collaborative-edits-card.webp
 summary: How Galleo orders document changes, retries a lost acknowledgement, and switches between WebSocket and HTTP saves, with the limits of an in-memory room.

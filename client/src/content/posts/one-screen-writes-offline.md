@@ -2,6 +2,7 @@ title: Offline reads and a queued working-week edit
 date: 2026-08-13
 updated: 2026-11-03
 about: Clientbridge
+category: Engineering
 cover: /img/posts/one-screen-writes-offline-wide.webp
 card: /img/posts/one-screen-writes-offline-card.webp
 summary: Clientbridge reads replicated business data locally, while the server settles bookings and financial commands. Working-week edits use a local queue with revision checks, retry identities and confirmation through replication.

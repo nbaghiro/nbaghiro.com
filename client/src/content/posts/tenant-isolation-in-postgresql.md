@@ -1,6 +1,7 @@
 title: Tenant isolation in PostgreSQL
 date: 2026-09-30
 about: Engineering
+category: Engineering
 cover: /img/posts/tenant-isolation-in-postgresql-wide.webp
 card: /img/posts/tenant-isolation-in-postgresql-card.webp
 summary: How Lumischool carries family context through database transactions, applies row-level policies, and checks that migrations preserve the boundary, including the limits of a shared application role.

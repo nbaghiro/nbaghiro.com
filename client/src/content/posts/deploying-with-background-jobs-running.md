@@ -1,6 +1,7 @@
 title: Deploying while background jobs are running
 date: 2026-10-13
 about: Engineering
+category: Engineering
 cover: /img/posts/deploying-with-background-jobs-running-wide.webp
 card: /img/posts/deploying-with-background-jobs-running-card.webp
 summary: A proposed rollout for changing a queued export job, covering payload versions, worker compatibility, database migrations, retries and the limits of rollback.

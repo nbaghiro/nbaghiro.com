@@ -2,7 +2,7 @@ title: What students can do after the help is removed
 date: 2026-01-15
 updated: 2026-11-03
 about: Learning
-category: Industry & practice
+category: Product & design
 cover: /img/posts/learning-after-ai-help-wide.webp
 card: /img/posts/learning-after-ai-help-card.webp
 summary: Better assisted practice does not by itself establish better learning. A classroom study shows why independent work belongs in the evaluation.

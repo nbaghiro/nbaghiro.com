@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { POSTS, readableDate } from "../data/writing";
+import { WRITING_CATEGORIES } from "../data/writing-categories";
 import { COVER_WORDS } from "../art/cover-words";
 import PageArt from "../components/PageArt";
 import "./Writing.css";
 
 function Writing() {
-    const [category, setCategory] = useState("All writing");
-    const categories = ["All writing", "Product notes", "Industry & practice"];
+    const [category, setCategory] = useState("All articles");
+    const categories = ["All articles", ...WRITING_CATEGORIES];
     const visible =
-        category === "All writing"
+        category === "All articles"
             ? POSTS
             : POSTS.filter((post) => post.category === category);
     return (
@@ -36,7 +37,7 @@ function Writing() {
                     >
                         {name}{" "}
                         <span>
-                            {name === "All writing"
+                            {name === "All articles"
                                 ? POSTS.length
                                 : POSTS.filter((post) => post.category === name)
                                       .length}
@@ -53,7 +54,11 @@ function Writing() {
                         <Link to={`/blogs/${post.slug}`}>
                             {post.card && (
                                 <span className="post-card">
-                                    <img src={post.card} alt="" loading="lazy" />
+                                    <img
+                                        src={post.card}
+                                        alt=""
+                                        loading="lazy"
+                                    />
                                     {COVER_WORDS[post.slug] && (
                                         <span className="card-line">
                                             {COVER_WORDS[post.slug]}
@@ -65,7 +70,14 @@ function Writing() {
                                 <h2>{post.title}</h2>
                                 <p className="post-summary">{post.summary}</p>
                                 <p className="post-meta">
-                                    {post.about} · {readableDate(post.date)}
+                                    {[
+                                        ...new Set(
+                                            [post.category, post.about].filter(
+                                                Boolean
+                                            )
+                                        ),
+                                    ].join(" · ")}{" "}
+                                    · {readableDate(post.date)}
                                 </p>
                             </div>
                         </Link>

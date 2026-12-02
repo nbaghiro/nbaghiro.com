@@ -1,7 +1,7 @@
 title: The different customers for legal AI
 date: 2026-11-30
 about: Exploring legal software
-category: Industry & practice
+category: Industry & business
 cover: /img/posts/the-different-customers-for-legal-ai-wide.webp
 card: /img/posts/the-different-customers-for-legal-ai-card.webp
 summary: Looking at Eve, Harvey, Legora and other legal AI products through the firms they serve, the work they support and the evidence of adoption.

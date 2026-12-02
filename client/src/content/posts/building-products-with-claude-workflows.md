@@ -1,6 +1,7 @@
 title: Turning a product plan into a long-running Claude workflow
 date: 2026-11-29
 about: Engineering
+category: Building with AI
 cover: /img/posts/building-products-with-claude-workflows-wide.webp
 card: /img/posts/building-products-with-claude-workflows-card.webp
 summary: How we use Claude workflows to turn product plans into bounded implementation, verification and repair loops, with structured results, resource ownership and end-to-end coverage across the product.

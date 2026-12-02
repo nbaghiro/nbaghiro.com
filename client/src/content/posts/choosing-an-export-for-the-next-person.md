@@ -2,7 +2,7 @@ title: Choosing an export for the next person
 date: 2026-02-12
 updated: 2026-11-03
 about: Documents
-category: Industry & practice
+category: Product & design
 cover: /img/posts/choosing-an-export-for-the-next-person-wide.webp
 card: /img/posts/choosing-an-export-for-the-next-person-card.webp
 summary: A useful export lets the recipient do their next task. Appearance, editability and the intended handoff deserve separate checks.

@@ -1,6 +1,7 @@
 title: Search results after access changes
 date: 2026-11-19
 about: Galleo
+category: Engineering
 cover: /img/posts/search-results-and-changing-permissions-wide.webp
 card: /img/posts/search-results-and-changing-permissions-card.webp
 summary: How document access should carry through search snippets, separate indexes, cached results and AI answers. A look at Galleo’s database search, followed by a proposed design for asynchronous indexing.

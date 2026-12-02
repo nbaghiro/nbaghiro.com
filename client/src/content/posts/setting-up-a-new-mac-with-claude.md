@@ -1,6 +1,7 @@
 title: Setting up a new Mac with Claude, SSH and Bash
 date: 2026-11-22
 about: Engineering
+category: Building with AI
 cover: /img/posts/setting-up-a-new-mac-with-claude-wide.webp
 card: /img/posts/setting-up-a-new-mac-with-claude-card.webp
 summary: Moving a development environment with a repeatable setup script and an SSH session, while preserving local Git work, adapting machine-specific paths and keeping credentials out of the setup bundle.

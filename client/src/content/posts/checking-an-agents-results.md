@@ -2,7 +2,7 @@ title: Checking whether an agent completed the task
 date: 2026-04-09
 updated: 2026-11-03
 about: AI systems
-category: Industry & practice
+category: Engineering
 cover: /img/posts/checking-an-agents-results-wide.webp
 card: /img/posts/checking-an-agents-results-card.webp
 summary: The conversation explains an agent’s actions. Checking the resulting records establishes whether the requested work actually happened.

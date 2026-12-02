@@ -2,6 +2,7 @@ title: Keeping comments attached as text changes
 date: 2026-07-09
 updated: 2026-11-03
 about: Galleo
+category: Engineering
 cover: /img/posts/a-comment-that-moves-wide.webp
 card: /img/posts/a-comment-that-moves-card.webp
 summary: Galleo keeps comment threads outside the content tree and joins a text thread to its range with an invisible mark. How that mark survives editing, and what the thread falls back to when it does not.

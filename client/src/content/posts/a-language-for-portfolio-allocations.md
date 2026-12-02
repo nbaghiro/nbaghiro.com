@@ -2,6 +2,7 @@ title: A language for portfolio allocations
 date: 2026-09-01
 updated: 2026-11-03
 about: LlamaTrade
+category: Engineering
 cover: /img/posts/a-language-for-portfolio-allocations-wide.webp
 card: /img/posts/a-language-for-portfolio-allocations-card.webp
 summary: LlamaTrade represents strategies as trees of allocation rules. A worked example follows the DSL through parsing, validation, hierarchical evaluation and the tests shared by the Python runtime and TypeScript editor.

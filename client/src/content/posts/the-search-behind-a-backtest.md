@@ -2,7 +2,7 @@ title: How many strategies were tested before this one
 date: 2026-04-23
 updated: 2026-11-03
 about: Research methods
-category: Industry & practice
+category: Engineering
 cover: /img/posts/the-search-behind-a-backtest-wide.webp
 card: /img/posts/the-search-behind-a-backtest-card.webp
 summary: A backtest is easier to assess when the report includes the alternatives tried and the data used to select the final strategy.

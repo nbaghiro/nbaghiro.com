@@ -1,6 +1,7 @@
 title: Checking permissions before serving a cached export
 date: 2026-07-23
 about: Engineering
+category: Engineering
 cover: /img/posts/permissions-before-cached-exports-wide.webp
 card: /img/posts/permissions-before-cached-exports-card.webp
 summary: A cached file can remain valid after a person's access changes. A concrete export design separating reusable bytes, current authorization, background work, and temporary download links.

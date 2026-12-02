@@ -1,6 +1,7 @@
 title: Sharing datasets between backtests
 date: 2026-09-22
 about: Engineering
+category: Engineering
 cover: /img/posts/sharing-datasets-between-backtests-wide.webp
 card: /img/posts/sharing-datasets-between-backtests-card.webp
 summary: How LlamaTrade identifies reusable market-data snapshots, coordinates preparation through Redis, and publishes Parquet files, with the limits of leases, local storage, and historical data revisions.

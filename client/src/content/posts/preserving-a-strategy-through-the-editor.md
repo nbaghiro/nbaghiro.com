@@ -2,6 +2,7 @@ title: Preserving a strategy through the editor
 date: 2026-09-08
 updated: 2026-11-03
 about: LlamaTrade
+category: Engineering
 cover: /img/posts/preserving-a-strategy-through-the-editor-wide.webp
 card: /img/posts/preserving-a-strategy-through-the-editor-card.webp
 summary: How LlamaTrade converts strategies between visual blocks and DSL text, preserves nested allocations, and compares the TypeScript editor with the Python parser using shared examples.

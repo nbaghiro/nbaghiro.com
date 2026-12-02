@@ -1,6 +1,7 @@
 title: Calendar membership and incremental sync
 date: 2026-10-01
 about: Engineering
+category: Engineering
 cover: /img/posts/calendar-membership-and-incremental-sync-wide.webp
 card: /img/posts/calendar-membership-and-incremental-sync-card.webp
 summary: A calendar sync design that separates the records belonging in a calendar from the changes since a cursor, including removals, moving windows, partial failures, and recovery.

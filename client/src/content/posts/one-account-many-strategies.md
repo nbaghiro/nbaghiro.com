@@ -2,6 +2,7 @@ title: One brokerage account, several strategies
 date: 2026-09-10
 updated: 2026-11-03
 about: LlamaTrade
+category: Engineering
 cover: /img/posts/one-account-many-strategies-wide.webp
 card: /img/posts/one-account-many-strategies-card.webp
 summary: A broker reports one position per symbol. LlamaTrade keeps an append-only double-entry ledger so each strategy's share of that position, and its own capital, stay separable.

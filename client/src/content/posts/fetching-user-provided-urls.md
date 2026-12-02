@@ -1,6 +1,7 @@
 title: Fetching a URL someone else controls
 date: 2026-09-27
 about: Engineering
+category: Engineering
 cover: /img/posts/fetching-user-provided-urls-wide.webp
 card: /img/posts/fetching-user-provided-urls-card.webp
 summary: How Tondo checks destinations at connection time, handles redirects, and limits downloaded content, with the gaps these controls still leave.

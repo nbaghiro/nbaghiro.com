@@ -2,7 +2,7 @@ title: Why I stopped pursuing a software factory
 date: 2026-10-30
 updated: 2026-11-03
 about: Building products
-category: Industry & practice
+category: Building with AI
 cover: /img/posts/why-i-stopped-pursuing-a-software-factory-wide.webp
 card: /img/posts/why-i-stopped-pursuing-a-software-factory-card.webp
 summary: Coding agents already do much of the implementation in my projects. Using what they build is still how I work out what to ask for next.

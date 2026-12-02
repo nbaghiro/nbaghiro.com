@@ -1,6 +1,7 @@
 title: Serving pages on customer domains
 date: 2026-09-24
 about: Engineering
+category: Engineering
 cover: /img/posts/serving-pages-on-customer-domains-wide.webp
 card: /img/posts/serving-pages-on-customer-domains-card.webp
 summary: How Tondo separates customer pages from application routes, verifies domain ownership, and handles the gaps between DNS, hosting, database state, and cached permissions.

@@ -2,6 +2,7 @@ title: Checking generated exercises before publication
 date: 2026-10-18
 updated: 2026-11-03
 about: Lumischool
+category: Engineering
 cover: /img/posts/every-version-checked-wide.webp
 card: /img/posts/every-version-checked-card.webp
 summary: Lumischool generates questions from parameterized templates. Its verifier checks the resulting answers, layouts and feedback, using a fixed sample when the number of combinations exceeds its limit.
