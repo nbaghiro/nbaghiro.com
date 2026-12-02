@@ -78,7 +78,7 @@ function System() {
         w = n ? NARROW : WIDE;
     const nodes = [
         [
-            "Public workflow API",
+            "Task admission API",
             "creates the application record",
             "starts execution by stable ID",
         ],
@@ -88,13 +88,13 @@ function System() {
             "records progress for recovery",
         ],
         [
-            "FlowMaestro worker",
-            "graph scheduler or agent loop",
+            "Agent runtime worker",
+            "Workflow coordinates each turn",
             "Activities call outside services",
         ],
         [
             "Application projection",
-            "database status + Redis events",
+            "conversation + progress records",
             "feeds the product interface",
         ],
     ];
@@ -133,7 +133,7 @@ function System() {
                     <Line x1={392} y1={267} x2={420} y2={267} />
                     <Text x={14} y={344} small fill={muted}>
                         Database creation and Temporal start are separate writes
-                        in the inspected API path.
+                        at the admission boundary.
                     </Text>
                 </>
             )}
@@ -273,19 +273,19 @@ function Review() {
         w = n ? NARROW : WIDE;
     const stages = [
         [
-            "Node requests review",
-            "The batch finishes before",
-            "the result is processed.",
+            "Register and publish",
+            "Create a correlated request",
+            "before exposing it to the UI.",
         ],
         [
             "Workflow waits",
-            "condition watches pending",
-            "review or cancellation.",
+            "condition watches the inbox",
+            "with an explicit deadline.",
         ],
         [
             "Response continues work",
-            "The current handler accepts",
-            "a response while pending.",
+            "A matching response releases",
+            "the approved operation.",
         ],
     ];
     return (
@@ -293,7 +293,7 @@ function Review() {
             w={w}
             h={n ? 515 : 336}
             title="A review is part of execution state"
-            subtitle="Current implementation · one pending review slot"
+            subtitle="Illustrative pattern · correlated decisions"
         >
             {stages.map(([title, ...lines], i) => (
                 <g key={title}>
@@ -316,15 +316,14 @@ function Review() {
                 </g>
             ))}
             <Text x={14} y={n ? 440 : 231} small>
-                Next: request IDs, deduplication and an inbox.
+                Register IDs before publishing the request.
             </Text>
             <Text x={14} y={n ? 461 : 252} small fill={muted}>
-                Early responses need somewhere to wait too.
+                Keep the first decision; ignore late replies.
             </Text>
             {!n && (
                 <Text x={14} y={278} small fill={muted}>
-                    The current condition does not apply the review payload’s
-                    timeout.
+                    Authenticate and authorize the reviewer at the API boundary.
                 </Text>
             )}
         </Shell>
@@ -338,7 +337,7 @@ function History() {
             w={w}
             h={n ? 478 : 350}
             title="One Workflow ID, successive Runs"
-            subtitle="Agent loop · Continue-As-New at 50-iteration boundaries"
+            subtitle="Agent loop · rollover at a completed turn boundary"
         >
             <Box
                 x={14}
@@ -409,8 +408,8 @@ function Frameworks() {
         w = n ? NARROW : WIDE;
     const rows = [
         [
-            "FlowMaestro + Temporal",
-            "Our graph and agent policy",
+            "Temporal-based runtime",
+            "Application graph and agent policy",
             "Temporal history + worker Activities",
         ],
         [

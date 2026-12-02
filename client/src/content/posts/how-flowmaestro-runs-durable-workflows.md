@@ -1,284 +1,455 @@
-title: How FlowMaestro runs durable workflows
+title: Building a durable agent runtime with Temporal
 date: 2026-12-01
-about: FlowMaestro
+about: Agent runtimes
 category: Engineering
 cover: /img/posts/how-flowmaestro-runs-durable-workflows-wide.webp
 card: /img/posts/how-flowmaestro-runs-durable-workflows-card.webp
-summary: A source-level look at FlowMaestro’s Temporal graph scheduler and agent loop, including replay, retries, human review and history rollover, with comparisons to LangGraph, Pydantic AI, Restate, Inngest and DBOS.
+summary: How to build an agent runtime around Temporal Workflows and Activities, with TypeScript examples for model calls, tool execution, human approval, retries and history management.
 
-FlowMaestro lets someone arrange work as a graph: receive an input, call a model, use an integration, make a decision and continue along the appropriate branch. Some runs also need a person to review an answer before anything else happens.
+I have been spending time on the execution side of agents: how a conversation becomes a sequence of model calls and tool operations, how it waits for someone to respond, and how that work continues after a process stops.
 
-I wanted to look closely at the machinery underneath those interactions. A workflow may be waiting for a model when a worker restarts. An integration may accept a request before the connection drops. An agent may produce enough conversation history that continuing in the same execution becomes expensive.
+Temporal gives that coordination a durable foundation. An agent can call a model, request approval, use a tool and continue later without depending on one application process remaining alive throughout the interaction.
 
-Our implementation uses Temporal for durable execution, with application code deciding how graphs and agents progress. Reading that code alongside newer frameworks helped me separate the parts supplied by the runtime from the decisions we still own.
+The interesting design work is deciding what belongs in the Workflow, where an Activity begins and ends, and which state needs to survive each boundary. Those choices affect retries, external effects, conversation history and the way a person follows the agent’s progress.
 
-This is a review of the FlowMaestro working tree on 1 December 2026, based on revision `6b32b88b22ec` with local development changes present. It describes the inspected implementation, rather than a verified production deployment. The main focus is the visual-workflow orchestrator and the agent orchestrator; the repository also contains trigger, document and persona workflows. Framework comparisons use the documentation linked below, reviewed on the same date.
+This article develops an illustrative TypeScript architecture, informed by building a Temporal-based execution system. The examples explain individual mechanisms rather than forming a complete application. Provider adapters, authentication, database schemas and deployment configuration are left to the application. The framework comparison is based on primary documentation reviewed in December 2026.
 
-## Where execution lives
+## The parts of an agent runtime
 
-The public workflow API creates an application execution record and starts a Temporal Workflow. A worker polls the task queue and runs the orchestration code. That code schedules Activities for work such as calling a model or an external service.
+An agent runtime needs a place for durable coordination, a way to execute outside operations, and a representation of the conversation and its current task.
 
-Temporal maintains the execution history. FlowMaestro separately maintains application records and publishes progress events for the interface. These stores serve different purposes: an execution row makes a run discoverable in the product; a progress event updates a screen; the Temporal history allows orchestration to recover.
+In this architecture, the API accepts a task and starts a Temporal Workflow. Workers poll a task queue. Workflow code decides what happens next; Activities perform model calls, tool operations and persistence. A separate application projection provides the conversation view and progress updates.
 
-![The public API creates an application record and starts Temporal execution. A worker runs orchestration and Activities; database records and Redis events serve the application interface.](figure:temporal-system)
+![An API starts a durable execution. Temporal maintains history and task queues, workers run the agent loop and Activities, and application records provide the interface view.](figure:temporal-system)
 
-In the inspected public v1 route, the Temporal Workflow ID is `execution-${execution.id}`. The request returns HTTP 202 with the application execution ID. A caller can then follow the run without holding the initial HTTP connection open.
+Temporal’s history and the application database have different jobs. The history supports execution recovery. The application database supports queries such as “show this user’s conversations” or “list tasks waiting for approval.” A live event stream can update the interface, but it should not be the only place where an important state transition exists.
 
-Creating the database row and starting the Workflow are separate operations. A failure between them can leave a pending application record without a corresponding started execution. A stable Temporal ID helps identify a particular execution, but it does not deduplicate two API requests that each create a new database row.
+The agent policy remains application code: which model to call, which tools are available, what requires approval, and when to finish. Temporal supplies the machinery for coordinating those decisions across failures and waits.
 
-That admission boundary deserves its own recovery mechanism. An outbox or a reconciliation job could find records whose start has not been confirmed and retry with the same execution identity. This is an improvement to the inspected path, not a guarantee already supplied by the route.
+## Workflow code and Activity code
 
-## What Temporal records
+A Workflow schedules operations and reacts to their results. Temporal records execution events and can reconstruct the Workflow by replaying its code against that history. Recorded Activity results are reused during replay; reconstructing the Workflow does not itself repeat an already acknowledged model call. An incomplete Activity can require another attempt. [Temporal durable execution](https://docs.temporal.io/durable-execution)
 
-A Temporal Workflow describes coordination: schedule an Activity, wait for its result, choose the next action or wait for an external signal. The service records events associated with that execution. When a worker needs to reconstruct it, the SDK replays the Workflow code against the recorded history.
+This boundary is especially useful for agents. A model response is variable, but once its Activity completion is recorded, the orchestration can use that particular response consistently during replay.
 
-A completed Activity result can be supplied from history during replay. The external operation inside that Activity is not called again merely because orchestration is being reconstructed. A failed or unacknowledged Activity may need another attempt. These are different paths through recovery. [Temporal’s durable execution documentation](https://docs.temporal.io/durable-execution)
+A compact contract might look like this:
 
-The distinction makes model calls practical here. The orchestration needs to behave consistently when replayed, while a model response is inherently variable. FlowMaestro puts model calls behind Activities, so an acknowledged result becomes an input to later orchestration decisions.
+```ts
+type Message =
+  | { role: "user"; content: string }
+  | {
+      role: "assistant";
+      content: string;
+      toolCalls?: ToolCall[];
+    }
+  | {
+      role: "tool";
+      content: string;
+      toolCallId: string;
+    };
 
-The same reasoning applies to HTTP calls, integration operations and other outside interactions. Keeping them behind Activities creates a recovery boundary. The code inside that boundary still needs to handle retries correctly.
+type ToolCall = {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+};
 
-## Turning an editor graph into executable work
+type ModelTurn = {
+  text: string;
+  calls: ToolCall[];
+};
 
-The graph builder produces the structure the scheduler consumes. It builds paths and dependency relationships, transforms loop structures into sentinels, expands parallel structures, and constructs nodes and typed edges. It also calculates execution levels and carries the graph’s concurrency limit, which defaults to ten.
+type AgentActivities = {
+  generate(input: {
+    messages: Message[];
+  }): Promise<ModelTurn>;
 
-The builder lives under `activities/execution/builder.ts`, but the orchestrator imports and calls its construction logic directly. Its location in the directory tree does not make that invocation a Temporal Activity. This is application logic running as part of orchestration and therefore part of the replay-compatibility surface.
+  runTool(input: {
+    call: ToolCall;
+    operationId: string;
+  }): Promise<{ content: string }>;
+};
+```
 
-The execution state separates nodes into pending, ready, executing, completed, failed and skipped sets. A node’s dependencies determine whether it can become ready. The graph definition provides the relationships; the queue state records what has happened in this run.
+The model adapter translates this internal representation into the provider’s tool-call protocol. It must preserve call IDs and the relationship between assistant requests and tool responses, including when several calls appear in one turn.
 
-This separation is useful for a visual editor. A connector on the canvas has to become a precise dependency rule. Branch selection also has to explain what happens to the branch that was not selected, so downstream work does not wait indefinitely for an output that will never arrive.
+Workflow code should not make ordinary network requests or read mutable application configuration directly. Put those operations behind Activities, or pass the required configuration into the Workflow. This makes the source of each decision explicit.
 
-The current implementation should not be read as evidence of unrestricted cyclic graph execution. Loop-related construction and state helpers exist, but the inspected while-loop start evaluator primarily checks the iteration limit. I would validate complete loop semantics separately before describing arbitrary cycles as supported by this scheduler.
+## A small execution loop
 
-## The scheduler advances in batches
+The Workflow SDK’s `proxyActivities` creates typed handles for scheduling Activities. Awaiting one of these handles schedules work through Temporal; it is not an in-process call to the provider adapter.
 
-The central scheduling loop gets a bounded set of ready nodes, marks them as executing, and starts their work concurrently. It then waits for `Promise.all` before applying their results and choosing another set of nodes.
+Here is the basic loop, using the contracts above:
 
-A simplified rendering of that structure is:
+```ts
+import {
+  proxyActivities,
+  workflowInfo,
+} from "@temporalio/workflow";
 
-```js
-const ready = getReadyNodes(queue, workflow);
-queue = markExecuting(queue, ready);
+const { generate, runTool } =
+  proxyActivities<AgentActivities>({
+    startToCloseTimeout: "2 minutes",
+    scheduleToCloseTimeout: "10 minutes",
+    retry: {
+      maximumAttempts: 3,
+      initialInterval: "1 second",
+      backoffCoefficient: 2,
+    },
+  });
 
-const results = await Promise.all(
-    ready.map((id) => executeNodeWithContext(id, contextSnapshot))
-);
+export async function agentTask(input: {
+  messages: Message[];
+}): Promise<string> {
+  const messages = [...input.messages];
+  const executionId = workflowInfo().workflowId;
 
-for (const result of results) {
-    // Store outputs, apply branch decisions and update queue state.
+  for (let turn = 0; turn < 20; turn++) {
+    const response = await generate({ messages });
+    messages.push({
+      role: "assistant",
+      content: response.text,
+      toolCalls: response.calls,
+    });
+
+    if (response.calls.length === 0) {
+      return response.text;
+    }
+
+    for (const [index, call] of
+      response.calls.entries()) {
+      const result = await runTool({
+        call,
+        operationId:
+          `${executionId}:${turn}:${index}`,
+      });
+      messages.push({
+        role: "tool",
+        content: result.content,
+        toolCallId: call.id,
+      });
+    }
+  }
+
+  return "Stopped at the configured turn limit.";
 }
 ```
 
-This is an explanation of the control flow, not a replacement for the implementation. Error handling, review signals, validation and accounting surround it.
+The finite turn limit is an application budget, chosen here for illustration. Production limits might include elapsed time, model tokens, tool cost and a maximum number of external operations. A normal return at the limit is also a product decision: another application might return a structured `budget_exhausted` result or escalate to a person.
 
-Each node in a batch receives the same context snapshot. Results are processed in the order returned by the mapped array, rather than in the order the external calls finish. That gives the batch a clear point at which its outputs become available to the next scheduling pass.
+The tools run sequentially in this example. That makes ordering clear when one operation changes information another will read. Independent read-only tools could run concurrently, provided their results are matched back to the correct calls.
 
-It also creates a barrier. Suppose nodes A and B are ready together. A finishes quickly, and C depends only on A. C still waits for B because the scheduler has not finished collecting the batch.
+The operation ID stays stable when an Activity is retried. If this loop later continues into another Run, its logical turn counter must continue too; resetting the counter under the same Workflow ID could reuse an identity for a different intended operation.
 
-![Illustrative timing: A finishes before B, but C, which depends only on A, starts after the whole batch completes. This shows scheduling behavior, not measured performance.](figure:temporal-batch)
+This example deliberately excludes approval handling. Tools with external effects should pass through the authorization and review boundary described below before they are scheduled.
 
-An alternative scheduler could process individual completions and release newly ready nodes sooner. That would change result ordering, context visibility and the Workflow’s command sequence. It is a meaningful design change requiring replay-aware rollout, rather than a small substitution of one promise helper for another.
+## What a retry can repeat
 
-### How branches join
+The Activity options above contain two different time budgets. Start-to-Close bounds an individual attempt. Schedule-to-Close bounds the overall scheduled Activity, including queueing and retries. The values should reflect the provider and operation, rather than being shared unquestioningly across every tool. [Temporal Activity timeouts](https://docs.temporal.io/develop/typescript/activities/timeouts)
 
-The readiness rule for a node with several dependencies is particularly important. All its dependencies must be terminal—completed, failed or skipped—and at least one must have completed successfully.
+A read-only search and an operation that creates a customer record have different consequences when repeated. Retrying the model can also incur another charge if the provider handled a request whose response was lost.
 
-That accommodates a conditional branch: one predecessor completes and another is skipped, allowing the branches to rejoin. It also allows a join after one predecessor completes and another fails. The downstream node must therefore be prepared for missing inputs; readiness does not imply that every incoming branch produced a successful result.
+Consider a ticket-creation Activity. The service accepts its request, creates a ticket, and then the worker stops before Temporal records completion. Another Activity attempt cannot infer from the missing acknowledgement whether the ticket exists.
 
-At the end, the orchestrator can return `success: false` with partial outputs. Returning that object normally can leave the Temporal Workflow in a Completed state even though the application run failed. Operational views need both the runtime lifecycle and the application result to describe what happened accurately.
+![An external operation succeeds before completion is recorded. A retry needs the same operation identity so the provider can recognize it as the same intended action.](figure:temporal-retry)
 
-## Retries and external effects
+The adapter should carry the logical operation ID through to a provider that supports idempotency. For an illustrative service that explicitly supports an `Idempotency-Key` header:
 
-The graph’s main Activity proxy uses a ten-minute Start-to-Close timeout and a retry policy allowing three attempts with exponential backoff. Validation uses a shorter timeout and no retries. Event Activities have their own short timeout and a single attempt.
+```ts
+import { ApplicationFailure } from
+  "@temporalio/common";
 
-Start-to-Close limits an individual Activity attempt. It should not be interpreted as a ten-minute budget for the whole graph or for all retries combined. The inspected proxy does not establish a separate Schedule-to-Close budget for that work.
+export async function createTicket(input: {
+  operationId: string;
+  title: string;
+}) {
+  const response = await fetch(
+    `${process.env.TICKET_API_URL}/tickets`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": input.operationId,
+        Authorization:
+          `Bearer ${process.env.TICKET_API_TOKEN}`,
+      },
+      body: JSON.stringify({ title: input.title }),
+      signal: AbortSignal.timeout(30_000),
+    },
+  );
 
-The repository defines additional retry policies, but the generic graph `executeNode` call uses the default policy. A policy constant elsewhere in the codebase does not show that every corresponding node type actually uses it.
+  if ([400, 401, 403, 422].includes(response.status)) {
+    throw ApplicationFailure.nonRetryable(
+      "Ticket request needs correction",
+      "InvalidTicketRequest",
+    );
+  }
+  if (!response.ok) {
+    throw new Error(`Ticket API: ${response.status}`);
+  }
+  return response.json();
+}
+```
 
-Consider an integration that creates a support ticket:
+The provider must actually implement deduplication for that key, with a retention window covering the possible retries. Sending an arbitrary header does not create this guarantee. The adapter should validate the successful response and classify other statuses according to the provider’s contract, including rate limits and their retry guidance.
 
-1. An Activity sends the request.
-2. The external service creates the ticket.
-3. The worker stops before Temporal records the Activity completion.
-4. Another attempt sends the request again.
+A local operation ledger can record intent and outcomes, but recording intent alone cannot make an external service transactional. If a provider has no idempotency support, the application needs a way to query or reconcile uncertain results, or route them to review rather than repeat them automatically.
 
-The runtime can recover the orchestration while the external action is repeated. The missing acknowledgement makes the outcome uncertain from the runtime’s perspective.
+It is useful to test the exact acknowledgement gap. A successful retry test that fails before the request leaves the worker does not exercise the same problem.
 
-![An external service accepts an operation before the Activity completion is recorded. A subsequent attempt needs the same operation identity to avoid creating a duplicate.](figure:temporal-retry)
+## Human approval as execution state
 
-For an operation that supports it, I would give the external request a stable idempotency key derived from the application execution, node and logical operation. A second intended operation needs a different identity; a retry of the same operation needs the same one. The Activity attempt number would be the wrong distinction to use.
+An approval request has an identity, a proposed action and a decision. The identity should bind the response to that exact action, including any relevant argument version. A decision for an earlier proposal should not approve a later one by accident.
 
-Some providers support request keys directly. Others require a local operation ledger and a way to reconcile uncertain outcomes. This article does not establish that every FlowMaestro integration has that protection. It is an integration-level property to verify independently of Temporal’s recovery behavior.
+Temporal Signals can deliver decisions to a running Workflow. Queries can expose current state without changing it; Updates are another option when the sender needs a validated request with a result. [Workflow message passing](https://docs.temporal.io/develop/typescript/workflows/message-passing)
 
-Retryability also depends on how a handler reports failure. An exception can activate an Activity retry policy. A returned failure value is a completed Activity result as far as the runtime is concerned. Tests need to cover the actual handler contract, including errors that an integration converts into structured output.
+A synchronous signal handler can store an answer while the main Workflow waits:
 
-## Waiting for a person
+```ts
+import {
+  condition,
+  defineSignal,
+  setHandler,
+} from "@temporalio/workflow";
 
-The graph orchestrator registers signals for cancellation, pause, resume, context updates and human-review responses. A signal gives an external caller a way to deliver information to a running Workflow.
+type Decision = {
+  requestId: string;
+  approved: boolean;
+};
 
-Pause is checked between batches. The orchestrator waits on a Temporal `condition` until resumed or cancelled. It does not need to occupy a running Activity just to wait for that condition.
+export const reviewDecision =
+  defineSignal<[Decision]>("reviewDecision");
 
-Human review follows a related path. A node returns a pause request, the current batch finishes, and the orchestrator processes the result. It marks review as pending and waits for a response or cancellation. The response is then made available to the continued execution.
+// Initialize inside the Workflow, before publishing
+// any approval requests. Restored state can seed it.
+const decisions = new Map<string, Decision>();
+const expectedReviews = new Set<string>();
 
-![Review progresses from a node result to a durable wait and then a response. The current handler has one pending-review slot; correlated requests and buffered early responses are proposed improvements.](figure:temporal-review)
+setHandler(reviewDecision, (answer) => {
+  if (!expectedReviews.has(answer.requestId)) return;
+  if (decisions.has(answer.requestId)) return;
+  decisions.set(answer.requestId, answer);
+});
 
-There are useful constraints to acknowledge in the current implementation. The review handler uses one pending-review state rather than a map of request IDs. It accepts a response only when review is already pending, so an early response is not buffered by this handler. The wait does not apply a timeout even though timeout information can appear in the review payload.
+async function waitForReview(requestId: string) {
+  expectedReviews.add(requestId);
 
-For multiple outstanding reviews, I would use explicit request IDs, response deduplication and a durable inbox for responses arriving before the waiting branch is reached. Authorization belongs at the API boundary as well; these observations about the Workflow handler do not establish how the separate API validates a reviewer.
+  // An Activity persists a review request for the UI.
+  // The expected ID is registered before it is visible.
+  await publishReviewRequest({ requestId });
 
-Cancellation is cooperative in this loop. A cancellation signal sets state that the scheduler checks at its coordination boundaries. It does not automatically terminate a currently running model call or undo an external request.
+  const arrived = await condition(
+    () => decisions.has(requestId),
+    "24 hours",
+  );
 
-### The ordinary wait node is different
+  const answer = decisions.get(requestId);
+  expectedReviews.delete(requestId);
+  decisions.delete(requestId);
+  return arrived && answer?.approved === true;
+}
+```
 
-The ordinary wait-node handler currently uses a JavaScript timer inside an Activity. It is not implemented as a Temporal Workflow timer.
+This is a Workflow-body fragment; `publishReviewRequest` represents an Activity proxy, not a direct database call. The handler is registered once per Workflow invocation. The caller uses the returned boolean to decide whether to schedule the proposed tool operation.
 
-That distinction affects resource use and recovery. The Activity remains occupied while waiting, and an Activity retry can repeat the wait calculation or duration. A sufficiently long wait also encounters the Activity’s timeout budget.
+Registering the expected request before publishing lets a fast response arrive before the code reaches `condition`. Keeping the first decision prevents a repeated message from replacing it. Late responses after expiry are ignored. A fuller review system should retain the audit record, correlate the proposal content, and define whether a decision can ever be revised.
 
-Moving that node’s waiting behavior into a Workflow timer would align it with the durable waiting model used for orchestration. The source shows both approaches today, so it would be misleading to describe every visual wait as equivalent.
+![A review request is registered before being published. A correlated response is stored by the signal handler, and the Workflow resumes or reaches its deadline.](figure:temporal-review)
 
-## Application context and execution history
+The API must authenticate the reviewer and verify their permission to decide that request. Knowing a Workflow ID or a request ID is not authorization. Human approval also does not replace tool-side validation: arguments, tenant boundaries and credentials still need checking when the action executes.
 
-FlowMaestro maintains inputs, workflow variables, per-node outputs and shared context. Updates produce new context state rather than mutating the previous snapshot directly.
+## Timers and cancellation
 
-When constructing a node’s available values, workflow variables can override input keys. Outputs are exposed under their node IDs, and selected output keys are also flattened when they do not already exist. Namespaced references make dependencies easier to follow when several nodes produce fields such as `text` or `result`.
+A long delay belongs in Workflow coordination when nothing needs to execute during the wait:
 
-The context implementation has size controls: a default one-MiB output estimate, a fifty-MiB overall threshold, and pruning settings. Oversized output can become a truncated preview. The estimate uses serialized string length rather than an exact encoded transport size.
+```ts
+import { sleep } from "@temporalio/workflow";
 
-These controls operate on application context. By the time an Activity result is processed there, the result has already crossed the Temporal boundary. Truncating it afterward does not remove its earlier representation from execution history or make an oversized incoming Activity payload safe.
+await sleep("30 minutes");
+await checkForUpdatedInformation({ taskId });
+```
 
-For large documents or model artifacts, a stronger boundary would store the content externally and pass a compact reference containing an artifact ID, checksum and schema version. Retention would need to preserve artifacts for as long as recoverable executions depend on them. That is an architectural direction, not something this review proves is applied throughout the current graph path.
+Here `checkForUpdatedInformation` is an Activity proxy. A Workflow timer allows the wait to survive worker restarts without reserving an Activity slot for a JavaScript `setTimeout`. It also makes the wait visible in the execution’s history. [Workflow timers](https://docs.temporal.io/develop/typescript/workflows/timers)
 
-There are also editor checkpoints in the repository. The inspected revert route restores a workflow-definition snapshot. It is not an execution-history checkpoint. Restoring an earlier canvas, reconstructing a running Workflow, and reducing the context sent to a model are three separate operations.
+Cancellation needs equally explicit semantics. An application can stop scheduling future work, request cancellation of ongoing work and arrange cleanup. None of those actions reverses a request already accepted by an external service.
 
-## The agent loop has its own lifecycle
+Long-running Activities can use heartbeats and cooperate with cancellation. A Workflow can use cancellation scopes to manage groups of operations. The application still needs to define how a tool that has already changed external state is reconciled or compensated. [Cancellation scopes](https://docs.temporal.io/develop/typescript/workflows/cancellation-scopes)
 
-The agent orchestrator coordinates a conversation rather than a fixed editor graph. It loads configuration, prepares message state, calls a model through an Activity, validates the response, and executes requested tools before continuing.
+For a person pressing Stop, the interface should distinguish cancellation requested from cancellation completed, and show any external operation whose outcome remains unresolved.
 
-Tool calls in the inspected loop are executed sequentially. A model response containing several calls does not automatically produce parallel tool execution. A failed-tool set also affects which tools are offered to subsequent model calls within that run.
+## Parallel work and graph scheduling
 
-When the agent needs more input, it waits on a condition with a five-minute timeout. The incoming user message is stored in a single pending-message slot. If several messages arrive before that slot is consumed, later messages can overwrite earlier ones. A conversation that needs to preserve every message should use an ordered queue with message identities.
+An agent may request several independent reads, or a graph may expose several ready nodes. A batch is a straightforward way to bound concurrency:
 
-### Starting a fresh history
+```ts
+const batch = readyNodes.slice(0, concurrency);
+const results = await Promise.all(
+  batch.map((node) => executeNode({
+    node,
+    context: contextSnapshot,
+  })),
+);
+applyResults(results);
+```
 
-The agent uses `continueAsNew` at fifty-iteration boundaries. It persists unsaved messages, prepares a reduced message state and passes continuation parameters into a new Run. A guard prevents a Run starting at the boundary from immediately continuing again without doing work.
+In this simplified example, `executeNode` is an Activity proxy and `applyResults` is deterministic state logic. All operations read the same context snapshot. The batch applies results after every operation finishes.
 
-Temporal Continue-As-New keeps the Workflow ID while creating a new Run ID and a fresh history. Application state must be explicitly carried into that next Run. [Temporal’s TypeScript Continue-As-New documentation](https://docs.temporal.io/develop/typescript/workflows/continue-as-new)
+That introduces a scheduling barrier. If A finishes quickly and C depends only on A, C still waits for another slow operation B in the same batch. This can be a reasonable tradeoff for simple state visibility and predictable result ordering.
 
-![An agent continues under the same Workflow ID with a new Run ID and history. Selected conversation and accounting state crosses the boundary explicitly.](figure:temporal-history)
+![A and B run in a batch. C depends only on A, but waits until B finishes because the scheduler processes the complete batch before scheduling again.](figure:temporal-batch)
 
-The continuation arguments include the application execution and thread identities, serialized conversation state, iteration count and credit-accounting values. They do not include every local variable. The failed-tool set, pending user-message slot and `threadOnly` flag are examples worth auditing when checking continuity across this boundary.
+A scheduler that processes individual completions can release C sooner. It also needs rules for merging concurrent updates, propagating failures and deciding what each new node sees. Changing that scheduling policy can change the Temporal command sequence, so existing histories must be considered during rollout.
 
-The visual graph orchestrator does not use the same history-rollover mechanism. The existence of Continue-As-New in the agent path should not be generalized to every Workflow in the repository.
+Joins need a documented meaning too. An all-success join differs from a branch merge that permits skipped predecessors. A best-effort join might continue after some failures while requiring downstream code to handle missing results. Those are application semantics; durability preserves their execution but does not choose them.
 
-Three budgets remain separate here: the model’s context window, the stored conversation and the Temporal execution history. Reducing conversation context helps a model call. Persisting messages supports the product’s thread view. Continue-As-New bounds a Run’s history. Each needs its own retention and correctness rules.
+## Keeping histories and artifacts manageable
 
-## Worker capacity and application events
+An agent accumulates several kinds of history. Temporal stores execution events. The application stores conversation and audit records. The model receives a selected context. Each has a different size budget and retention purpose.
 
-The inspected worker polls `flowmaestro-orchestrator` and permits ten concurrent Activity tasks and ten concurrent Workflow tasks. These settings are different from the graph’s per-run node concurrency. Several graph runs can compete for the same worker’s Activity capacity.
+Avoid using Activity results as a transport for entire documents when the Workflow only needs a reference. A compact artifact description can contain an ID, checksum, media type and schema version. An Activity can load the content when it is actually needed.
 
-Other queue names exist in constants, but that alone does not demonstrate separate worker deployments. Likewise, the checked-in Kubernetes manifest describes a single-replica Temporal service backed by PostgreSQL; it does not establish the topology or availability of a live installation.
+Truncating a result after the Activity completes does not remove its earlier payload from Temporal history. The size boundary needs to be designed before the result is returned to orchestration.
 
-The worker has a graceful shutdown period and marks itself unready before shutting down. Those controls help stop new work from being directed to a terminating process, while recovery still depends on the execution and Activity boundaries already described.
+Artifact storage also becomes part of recovery. A reference is only useful if the referenced version remains available and access-controlled for the lifetime of executions that depend on it. Replacing a file at the same key with new content can silently change what a later operation reads.
 
-Progress publishing also affects the critical path. The orchestrators await event Activities. In the event implementation, application database updates and Redis publishing occur in sequence, without an atomic transaction covering both.
+### Continue-As-New
 
-The UI event stream is therefore a projection of execution state with its own failure possibilities. Comments describing publishing as fire-and-forget do not change the awaited call sites. A publishing failure that rejects through that path can influence orchestration, so testing event-service availability belongs alongside testing model and integration failures.
+For a long-running agent, Continue-As-New starts a fresh Run under the same Workflow ID. The new Run has its own Run ID and history, and receives the state explicitly passed into it. [Continue-As-New](https://docs.temporal.io/develop/typescript/workflows/continue-as-new)
+
+The rollover decision should happen at a safe boundary: outstanding operations have completed, accepted input is accounted for, and message handlers have finished. A continuation sketch might be:
+
+```ts
+import {
+  allHandlersFinished,
+  condition,
+  continueAsNew,
+  workflowInfo,
+} from "@temporalio/workflow";
+
+// At the end of a completed logical turn:
+if (workflowInfo().continueAsNewSuggested) {
+  await persistConversationDelta({
+    threadId: state.threadId,
+    messages: unsavedMessages,
+  });
+  await condition(allHandlersFinished);
+
+  // Read the latest state after the awaited operations.
+  return continueAsNew<typeof durableAgent>({
+    ...state,
+    messages: selectModelContext(messages),
+    pendingInput: [...pendingInput],
+    expectedReviews: [...expectedReviews],
+    decisions: [...decisions.values()],
+    nextOperationSequence,
+  });
+}
+```
+
+This fragment assumes a `durableAgent` Workflow with a matching continuation input type. `persistConversationDelta` is an Activity; `selectModelContext` is a deterministic selection function. If reducing context requires a model-generated summary, generate it in an Activity and record its result.
+
+![Continue-As-New carries explicit agent state into a fresh Run while preserving the Workflow ID. Queued input, decisions and operation counters need deliberate transfer.](figure:temporal-history)
+
+The next invocation must rebuild the queues and maps from those parameters before accepting more work. A local variable is not transferred automatically. Stable operation counters, deduplication state, budgets, disabled tools and pending messages all deserve attention.
+
+Senders should address the logical Workflow and have a retry strategy for messages that race with rollover. Business-important inputs can also be durably recorded at admission and deduplicated by message ID when delivered. Continuation is a lifecycle boundary to test under concurrent input, not only at an otherwise idle moment.
+
+## Starting work reliably
+
+A caller needs a durable task identity before retries begin. If a repeated request creates a new identity each time, it can start duplicate logical work even when each individual Workflow has a unique ID.
+
+A basic Temporal client call looks like this:
+
+```ts
+await client.workflow.start("agentTask", {
+  workflowId: `agent-task:${acceptedTaskId}`,
+  taskQueue: "agent-runtime",
+  args: [{ messages: initialMessages }],
+});
+```
+
+`acceptedTaskId` should come from admission logic that recognizes a retried client request. The application must also choose its policy for a Workflow ID that is already running or has completed.
+
+If admission creates a database record and starts a Workflow, those are separate writes. An outbox can record the intent to start within the application transaction, and a dispatcher can retry the start using the same task identity. A reconciler can detect tasks whose start was never confirmed.
+
+The same care applies to UI events. Persist a meaningful state transition, then publish an update or let the interface query the durable record. Decide whether a notification failure should fail execution or simply delay what the user sees. An event stream is useful for responsiveness, while a queryable state provides a way to catch up after reconnecting.
+
+## Worker capacity and operational limits
+
+A task queue connects scheduled work with compatible workers. Worker concurrency controls how much work a process accepts, while application limits control how much a particular agent or tenant may schedule.
+
+These limits should be considered together. Ten agents each requesting ten tools can create far more demand than a worker configured for ten concurrent Activities. Provider rate limits, database connections, memory and queue delay all influence the resulting behavior.
+
+Separate queues can isolate expensive document processing from short model or integration calls. They only create that isolation when workers and capacity are actually configured accordingly. Queue names alone do not establish separate resource pools.
+
+I would track model latency and token usage alongside Activity attempt count, queue delay, approval age and unresolved external operations. The runtime’s completion status should also be distinguished from the application result: a Workflow can return a normal value describing a task that was rejected or could not be completed.
 
 ## Comparing the framework choices
 
-I found it more useful to compare recovery boundaries than to put every framework into the same category. An agent framework can provide message and tool abstractions while relying on a separate durable runtime. A durable runtime can recover work without deciding how an agent should reason or which tool it should choose.
+Agent frameworks and durable runtimes can supply different parts of this architecture. It helps to compare the execution boundary, state model and operational responsibilities rather than treat every framework as a direct substitute.
 
-The comparison below is about programming and recovery models, not measured throughput, cost or product maturity.
+The following comparison is architectural. It is not a throughput or cost benchmark.
 
-![The comparison separates graph and agent abstractions from durable execution infrastructure. FlowMaestro combines its own graph and agent policy with Temporal; other frameworks package different parts of that stack.](figure:temporal-frameworks)
+![Frameworks differ in their application abstractions and recovery foundations: graph checkpoints, integrated agent runtimes, journaled handlers, durable function steps or PostgreSQL-backed workflows.](figure:temporal-frameworks)
 
-### LangGraph: graph state and resumable agent work
+### LangGraph
 
-LangGraph’s persistence model associates checkpoints with a thread. Its graph abstractions make state transitions and agent control flow explicit, and its fault-tolerance features include retries and handling of node failures. A production deployment still needs the appropriate persistence and execution environment; an in-memory checkpointer is not equivalent to a durable installation. [Persistence](https://docs.langchain.com/oss/python/langgraph/persistence) and [fault tolerance](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)
+LangGraph makes graph state and agent control flow explicit. Its persistence model associates checkpoints with a thread, while its fault-tolerance facilities cover retries and node failures. A durable deployment still needs suitable persistence and an execution environment; an in-memory checkpointer does not provide that operational foundation. [Persistence](https://docs.langchain.com/oss/python/langgraph/persistence) and [fault tolerance](https://docs.langchain.com/oss/python/langgraph/fault-tolerance)
 
-Its interrupts provide a human-input mechanism. Resuming an interrupted node can execute earlier code in that node again, so side effects before the interrupt need care. The documentation specifically calls for idempotent effects in that position. [Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
+Its interrupts are useful for human input. Resuming an interrupted node can re-execute code earlier in that node, so the documentation calls out idempotency for side effects preceding an interrupt. [Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
-For FlowMaestro, the overlap is strongest with our graph-state and agent-control code. Adopting it would involve reconciling state, scheduling and persistence semantics with the existing system. It would not automatically replace integration idempotency or the product’s execution records.
+For a team building its own agent graph, this is substantial overlap with state-transition and conversation logic. The comparison with Temporal requires examining the chosen deployment and recovery model as well as the graph API.
 
-### Pydantic AI: agent structure with a durable backend
+### Pydantic AI
 
-Pydantic AI illustrates how these layers can compose. Its durable-execution integrations connect agent work to runtimes including Temporal. The Temporal integration requires execution within the appropriate Temporal Workflow; adding durability configuration to an ordinary standalone agent call is not sufficient. [Durable execution overview](https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/) and [Temporal integration](https://pydantic.dev/docs/ai/capabilities/durable_execution/temporal/)
+Pydantic AI provides agent, model and tool abstractions with integrations for durable execution. Its Temporal integration requires the agent to execute within the appropriate Temporal Workflow; durability configuration alone does not turn a standalone agent invocation into a durable execution. [Durable execution](https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/) and [Temporal integration](https://pydantic.dev/docs/ai/capabilities/durable_execution/temporal/)
 
-This is a useful comparison for our agent orchestrator. Agent-library adoption and runtime selection can be separate decisions. We could evaluate model, tool and validation abstractions while retaining Temporal, although translating our TypeScript implementation to a Python-oriented agent library would introduce an additional language and integration boundary.
+It illustrates how the layers can compose. A team can choose an agent library for structured outputs and tool definitions while retaining Temporal for execution. Language, deployment and adapter boundaries still matter when integrating it with an existing TypeScript system.
 
-### Restate: durable handlers and keyed state
+### Restate
 
-Restate offers services, keyed Virtual Objects and Workflows. Virtual Objects provide isolated state and a single-writer model per key; Workflows provide a distinct lifecycle and coordination primitives. These shapes can express entities or long-running processes directly. [Restate service types](https://docs.restate.dev/foundations/services)
+Restate offers services, keyed Virtual Objects and Workflows. Virtual Objects provide isolated state and single-writer coordination per key, while Workflows provide a lifecycle for a multi-step process. [Service types](https://docs.restate.dev/foundations/services)
 
-Its durable steps record the results of operations wrapped with `ctx.run`. Recovery can reuse recorded results, while effects inside an unacknowledged attempt still need an idempotency strategy. The documentation also discusses attempts whose connections are lost while their code continues running. [Durable steps](https://docs.restate.dev/develop/ts/durable-steps)
+Operations wrapped in `ctx.run` have their results recorded for recovery. Unacknowledged external effects still require care, including cases where an earlier attempt continues executing after its connection is lost. [Durable steps](https://docs.restate.dev/develop/ts/durable-steps)
 
-For FlowMaestro, this would be a different way to express runtime coordination, with keyed objects potentially relevant to per-thread or per-execution state. Our graph interpretation, branch rules and application-facing records would still require implementation or migration.
+The keyed-state model is particularly relevant when an agent’s work is organized around a conversation or entity. It is a different way to express coordination, while approval policy, tool validation and external deduplication remain application concerns.
 
-### Inngest: event-triggered durable functions
+### Inngest
 
-Inngest expresses work as functions with durable steps and event-oriented coordination. Successful steps are recorded, and a resumed execution can reuse their results. Its current documentation makes an important distinction: ordinary successful steps can continue in the same handler execution; waits and failures can lead to another execution that uses previously recorded results. It is inaccurate to assume the function always restarts between every successful step. [Inngest durable workflows](https://www.inngest.com/docs/durable-execution/durable-workflows)
+Inngest organizes work around event-triggered functions and durable steps. Its current documentation distinguishes continuing between successful steps in the same execution from resuming after waits or failures with recorded step results. It should not be described as restarting the handler after every ordinary successful step. [Durable workflows](https://www.inngest.com/docs/durable-execution/durable-workflows)
 
-This would be a relevant model for workflows originating in webhooks, schedules or application events. FlowMaestro would still need to translate an editor graph into step identities and control flow, and specify what happens when a graph changes while older executions remain active.
+This model fits work originating in webhooks, schedules and application events. An agent application still needs stable step identities, a conversation model and a deployment strategy for executions that outlive a code version.
 
-### DBOS: durability through a library and PostgreSQL
+### DBOS
 
-DBOS puts durable-workflow support in an application library backed by PostgreSQL. Its system database stores workflow and step state; the core architecture does not require a separate orchestration server. Its documentation recommends Conductor for production coordination, recovery and operational tooling, particularly across distributed workers. [DBOS architecture](https://docs.dbos.dev/architecture)
+DBOS provides a workflow library backed by PostgreSQL, with workflow and step state stored in a system database. Its core model does not require a separate orchestration server. The documentation recommends Conductor for production coordination and operational tooling, particularly across distributed workers. [Architecture](https://docs.dbos.dev/architecture)
 
-Completed step results support recovery, and step behavior depends on executing within a DBOS workflow context. [TypeScript workflows](https://docs.dbos.dev/typescript/tutorials/workflow-tutorial) and [steps](https://docs.dbos.dev/typescript/tutorials/step-tutorial)
+Recorded step results support recovery, with durable step behavior depending on execution inside the workflow context. [Workflows](https://docs.dbos.dev/typescript/tutorials/workflow-tutorial) and [steps](https://docs.dbos.dev/typescript/tutorials/step-tutorial)
 
-The operational difference from our Temporal service is substantial. It could suit an application that wants its durable execution close to an existing PostgreSQL-based deployment. It would still require capacity planning, compatible code deployment and a deliberate approach to external effects.
+That makes it an interesting option for an application already organized around PostgreSQL. The infrastructure shape changes, while capacity planning, compatible deployments and the external-effect boundary still need deliberate design.
 
-## Deploying code while executions remain active
+## Code changes and recovery tests
 
-Long-running work means old execution histories can outlive the code version that created them. Changing Workflow code must preserve compatibility with the commands those histories contain, or use an appropriate versioning strategy. Temporal documents patching and deployment approaches for this purpose. [TypeScript Workflow versioning](https://docs.temporal.io/develop/typescript/workflows/versioning)
+An execution can remain active longer than the code version that started it. Changing the order of scheduled Activities, inserting a timer or altering graph scheduling can affect replay compatibility. Temporal provides versioning approaches for evolving Workflow code while histories remain active. [Workflow versioning](https://docs.temporal.io/develop/typescript/workflows/versioning)
 
-In FlowMaestro, that compatibility surface includes the graph builder and scheduler, not just the function named `orchestratorWorkflow`. Changing branch readiness, Activity order or the scheduling barrier can change the commands produced during replay.
+Passing a versioned agent configuration into the Workflow can preserve the policy used for a task. It does not freeze the worker code that interprets that configuration. Both policy versioning and execution-code compatibility need attention.
 
-The Workflow definition is passed into execution, which helps distinguish a running graph from later editor changes. It does not freeze the worker implementation that interprets that graph. Definition versioning and runtime-code compatibility both matter.
+I would test this runtime at its recovery boundaries:
 
-I would retain representative execution histories and replay them against candidate worker builds. That checks a different property from running a fresh workflow successfully on the new version.
+- Replay recorded histories against a candidate worker build.
+- Stop a worker after an external service accepts an operation but before completion is recorded.
+- Deliver duplicate, early and late approval responses.
+- Continue-As-New while messages arrive, verifying ordering and deduplication.
+- Restart workers during a timer or a human-input wait.
+- Interrupt admission between recording a task and confirming its Workflow start.
+- Make progress publishing unavailable and verify that the intended task behavior remains clear.
 
-## What I checked, and what needs failure testing
+Unit tests are useful for graph rules, budgets and state transformations. These failure scenarios add evidence about how the complete execution behaves when processes and services stop at inconvenient points.
 
-For this review I ran six focused unit suites covering graph construction, queue state, context, both orchestrators and the workflow bundle. All 285 tests passed. The bundle test checks that the expected workflow functions are exported, which is an important condition for a worker being able to run them.
+## Putting the pieces together
 
-The repository also has helpers that start a local Temporal test environment. Their presence is useful, but I did not run a live server failure campaign for this article. The unit result does not prove crash recovery, production availability or external deduplication.
+A durable agent runtime combines a conversation model, explicit tool boundaries, stable operation identities and a way to resume coordination. Temporal makes it practical to express that coordination as code while preserving the history needed for recovery.
 
-The next tests I would prioritize follow the boundaries identified in the source:
+The choices around it remain important: when to ask for approval, how to classify a failed tool call, what to retain across continuation, and how to explain an uncertain outcome to the person waiting for a result.
 
-- Stop a worker after an external service accepts a request but before Activity completion is recorded. Verify one logical external effect.
-- Replay recorded histories after changing graph construction or scheduling.
-- Deliver review responses early, repeatedly and for different pending requests. Verify the intended request receives each answer.
-- Cross an actual fifty-iteration Continue-As-New boundary and check conversation, accounting and queued-message continuity.
-- Interrupt API admission between database creation and Workflow start, then verify reconciliation.
-- Make event publishing unavailable and check the intended relationship between execution and UI updates.
-- Exercise joins with one successful and one failed predecessor, checking both downstream inputs and the final application result.
-
-These scenarios would give stronger evidence about recovery than increasing the number of ordinary successful-run tests alone.
-
-## Where I would take the implementation next
-
-Temporal already gives this system a useful execution foundation. Our code can coordinate model calls, integrations and external input while the runtime maintains the history needed to reconstruct that coordination.
-
-The source review also makes the next steps fairly concrete: stable identities for external operations, a reconciled admission path, correlated human-review requests, Workflow timers for long waits, artifact references for large outputs and explicit state transfer at continuation boundaries.
-
-I would address those before changing runtimes. Comparing frameworks has been valuable because each one makes certain decisions more visible: graph checkpoints, durable function steps, keyed state, event coordination or a database-backed execution library. Those perspectives help me evaluate our own boundaries without assuming that a different framework will settle all of them.
-
-I have enjoyed working through this part of FlowMaestro. A small interaction in the editor leads to specific questions about ordering, persistence and recovery. Understanding those details makes it easier to explain what the system can currently do, and to design the tests needed for the next stage.
-
-## Source map
-
-The implementation discussion follows these repository paths, inspected on 1 December 2026:
-
-- `backend/src/api/routes/v1/workflows/execute.ts` — public admission, execution identity and response.
-- `backend/src/temporal/workflows/workflow-orchestrator.ts` — batch scheduling, signals, review and application results.
-- `backend/src/temporal/activities/execution/builder.ts` — graph construction and transformations.
-- `backend/src/temporal/core/services/context.ts` — readiness, context assembly and size controls.
-- `backend/src/temporal/activities/execution/index.ts` and `handlers/logic/wait.ts` — node dispatch and the ordinary wait implementation.
-- `backend/src/temporal/workflows/agent-orchestrator.ts` — model/tool loop, user input and Continue-As-New.
-- `backend/src/temporal/activities/events.ts` — database projections and progress publishing.
-- `backend/src/temporal/worker.ts`, `workflows.bundle.ts` and `core/constants.ts` — worker configuration, registration and policies.
-- `backend/src/api/routes/checkpoints/revert.ts` — editor-definition restoration.
-- `infra/k8s/base/temporal-deployment.yaml` — checked-in deployment configuration, not evidence of live topology.
-
-The framework links throughout the comparison are primary documentation. Their APIs and deployment options can change; the comparison is a dated architectural reading, not a benchmark or a claim that every framework configuration has identical guarantees.
+I have enjoyed working through these details because they connect directly to the experience of using an agent. A task can wait for a person, recover from an interruption and continue with the right context. Clear execution boundaries make that behavior easier to build, test and understand.

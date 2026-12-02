@@ -325,3 +325,10 @@
 .writing-count + .post-list {
     margin-top: 16px;
 }
+
+@media (max-width: 680px) {
+    .prose pre code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}
