@@ -1,0 +1,38 @@
+{
+  "article": "handling-uncertain-message-delivery",
+  "reviewedAt": "2026-12-05",
+  "sourceCommit": "e4037213e9066a649df16419010dc3fc10fd4521",
+  "sourceRepository": "../clientbridge",
+  "sources": [
+    "backend/src/clientbridge/services/deliveries.py",
+    "backend/src/clientbridge/models/messaging.py",
+    "backend/src/clientbridge/integrations/resend.py",
+    "backend/src/clientbridge/api/webhooks.py",
+    "backend/src/clientbridge/tasks/worker.py",
+    "backend/tests/test_deliveries.py"
+  ],
+  "externalReferences": [
+    "https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE",
+    "https://resend.com/docs/dashboard/emails/idempotency-keys"
+  ],
+  "scopeNotes": [
+    "Python and SQL are illustrative, not a production drop-in",
+    "Application retry age is 23 hours from creation; provider email keys documented as 24 hours",
+    "No automatic resend of ambiguous deliveries",
+    "Email callback semantics differ from SMS acceptance",
+    "Claim token fences local completion, not external side effects",
+    "Inbox maps ambiguous to failed; clearer UI and reconciliation are proposed improvements"
+  ],
+  "validation": {
+    "build": "passed",
+    "lint": "zero errors; repository warnings remain",
+    "browserWidths": [
+      1440,
+      390
+    ],
+    "figures": 4,
+    "browserErrors": 0,
+    "horizontalOverflow": false,
+    "sourceTests": "inspected, not executed"
+  }
+}

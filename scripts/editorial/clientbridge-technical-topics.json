@@ -1,0 +1,140 @@
+{
+    "reviewedAt": "2026-12-05",
+    "sourceRepository": "clientbridge",
+    "sourceCommit": "e4037213e9066a649df16419010dc3fc10fd4521",
+    "purpose": "Saved technical article backlog from the Clientbridge source review. Priority reflects depth, concrete failure cases and overlap with existing articles.",
+    "topics": [
+        {
+            "priority": 1,
+            "title": "Handling uncertain outcomes in email and SMS delivery",
+            "status": "article drafted",
+            "slug": "handling-uncertain-message-delivery",
+            "angles": [
+                "Transactional outbox and stable delivery keys",
+                "Short database claims and provider calls outside locks",
+                "Retryable failures versus ambiguous sends",
+                "Claim fencing and callback races",
+                "Consent at dispatch and bounded retry windows"
+            ],
+            "sources": [
+                "backend/src/clientbridge/services/deliveries.py",
+                "backend/tests/test_deliveries.py",
+                "backend/src/clientbridge/integrations/resend.py"
+            ]
+        },
+        {
+            "priority": 2,
+            "title": "Managing a local database across browser tabs and account changes",
+            "status": "backlog",
+            "angles": [
+                "Persisted replica identity",
+                "Serialized lifecycle operations and stale activations",
+                "BroadcastChannel and browser-lock handoffs",
+                "Account isolation and recovery"
+            ],
+            "sources": [
+                "frontend/packages/sync/src/lifecycle.ts",
+                "frontend/packages/sync/src/tabs.ts",
+                "frontend/packages/sync/e2e/lifecycle.e2e.ts"
+            ],
+            "overlap": "Keep distinct from the existing queued working-week edit article."
+        },
+        {
+            "priority": 3,
+            "title": "Designing commands that can be retried safely",
+            "status": "backlog",
+            "angles": [
+                "Business/action/key scope",
+                "Canonical payload hashes",
+                "PostgreSQL advisory locks",
+                "Mutation, audit and stored response in one transaction",
+                "Deadlocks and limits of automatic replay"
+            ],
+            "sources": [
+                "backend/src/clientbridge/core/command.py",
+                "backend/tests/test_command.py"
+            ]
+        },
+        {
+            "priority": 4,
+            "title": "Controlling which data reaches an offline device",
+            "status": "backlog",
+            "angles": [
+                "Explicit column projections",
+                "Role-specific streams",
+                "Reviewed filter snapshots",
+                "Mutation tests for overbroad permissions",
+                "Generated SQLite schema"
+            ],
+            "sources": [
+                "backend/tests/test_sync_projections.py",
+                "backend/scripts/gen_sync_schema.py",
+                "infra/powersync/sync-rules.yaml"
+            ]
+        },
+        {
+            "priority": 5,
+            "title": "Coordinating prepaid packages with bookings and billing",
+            "status": "backlog",
+            "angles": [
+                "Session consumption journals",
+                "Locking and eligibility",
+                "Expiry, deposits and refund interactions",
+                "Revenue allocation and final-session remainder",
+                "Preventing duplicate visit billing"
+            ],
+            "sources": [
+                "backend/src/clientbridge/services/entitlements.py",
+                "backend/src/clientbridge/services/ledger.py"
+            ]
+        },
+        {
+            "priority": 6,
+            "title": "Completing file uploads across object storage and a database",
+            "status": "backlog",
+            "angles": [
+                "Pending uploads and byte verification",
+                "Promoting to a permanent storage key",
+                "Still-valid upload URLs",
+                "Abandoned upload cleanup and partial failures"
+            ],
+            "sources": [
+                "backend/src/clientbridge/services/files.py",
+                "backend/tests/test_files_storage.py"
+            ]
+        },
+        {
+            "priority": 7,
+            "title": "Preserving the document a customer actually signed",
+            "status": "backlog",
+            "angles": [
+                "Version checks at signing",
+                "Concurrent template edits",
+                "Locked transitions",
+                "Snapshotting signed text and version"
+            ],
+            "sources": [
+                "backend/src/clientbridge/services/public.py",
+                "backend/src/clientbridge/services/contracts.py",
+                "backend/tests/test_contracts_versions.py"
+            ],
+            "scope": "Engineering semantics, not claims of legal enforceability."
+        },
+        {
+            "priority": 8,
+            "title": "Knowing whether a local replica contains enough history",
+            "status": "backlog",
+            "angles": [
+                "Bounded month subscriptions",
+                "Coverage after first sync",
+                "Month rollover",
+                "Empty results versus unavailable history"
+            ],
+            "sources": [
+                "frontend/packages/sync/src/history.ts",
+                "frontend/packages/app-core/src/domain/history.test.ts"
+            ],
+            "overlap": "Focused follow-up to offline reads and calendar membership articles."
+        }
+    ]
+}

@@ -1,3 +1,4 @@
+import { DELIVERY_FIGURES } from "./figures/handling-uncertain-message-delivery";
 import { TEMPORAL_FIGURES } from "./figures/temporal-execution";
 import { LEGAL_AI_FIGURES } from "./figures/legal-ai";
 import { SEARCH_FIGURES } from "./figures/reading-a-site-the-way-a-crawler-does";
@@ -2589,6 +2590,7 @@ export function OutboxWeek() {
 }
 
 export const FIGURES = {
+    ...DELIVERY_FIGURES,
     ...TEMPORAL_FIGURES,
     ...LEGAL_AI_FIGURES,
     ...TWO_MACS_FIGURES,
